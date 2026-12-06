@@ -1,3 +1,5 @@
 Draw.io Integration
 ERD Editor
 # install Docker
+# install Docker compose
+# pull the image ziadgebril/db_ops:latest
