@@ -524,14 +524,14 @@
         "tableId": "03hdb1fypogkbbdsfcfrxa6mi",
         "name": "CARTID",
         "dataType": "INT",
-        "options": 8
+        "options": 10
       },
       "03hdb1qfeaz4qysj68iphveeq": {
         "id": "03hdb1qfeaz4qysj68iphveeq",
         "tableId": "03hdb1fypogkbbdsfcfrxa6mi",
         "name": "ISBN",
         "dataType": "INT",
-        "options": 8
+        "options": 10
       },
       "03hdb2x142etqupsdohr2j7v6": {
         "id": "03hdb2x142etqupsdohr2j7v6",
@@ -620,7 +620,7 @@
         "tableId": "03hdb4fcltf2fx1llnlbo3vnv",
         "name": "SaleID",
         "dataType": "INT",
-        "options": 8
+        "options": 10
       },
       "03hdb4kt18xqhxl8hu1kuyd30": {
         "id": "03hdb4kt18xqhxl8hu1kuyd30",
@@ -641,7 +641,7 @@
         "tableId": "03hdb4fcltf2fx1llnlbo3vnv",
         "name": "ISBN",
         "dataType": "INT",
-        "options": 8
+        "options": 10
       }
     },
     "relationshipEntities": {
