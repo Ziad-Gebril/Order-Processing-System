@@ -1,3 +1,2 @@
-MySQL
 Draw.io Integration
 ERD Editor

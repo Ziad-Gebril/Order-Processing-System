@@ -1,0 +1,156 @@
+
+#install Docker:
+
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl gnupg
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+sudo apt-get update
+sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+==================================================================================================
+# start Docker:
+
+sudo dockerd -H unix:///var/run/docker.sock &
+
+==================================================================================================
+
+# give permission to docker:
+sudo usermod -aG docker $USER
+newgrp docker
+
+===========================================================================================
+
+# create and run a container:
+docker run -d --name [NAME] -p 8080:80 httpd:trixie
+
+# create and run a container with custom Path:
+docker run -d --name [NAME] -p 8080:80 -v [Target path]:[container path] httpd:trixie
+
+# get statues:
+docker ps
+
+# stop container:
+docker stop [NAME]
+
+# run container:
+docker start [NAME]
+
+# access container:
+docker exec -it [NAME] bash
+cd htdocs
+
+# edit the file:
+ls -la
+echo "[CODE]" > index.html
+
+# to exit:
+exit
+
+==================================================================================
+
+# Debian container (creates empty container)
+docker run -d --name [NAME] -p 8081:80 debian:latest sleep infinity
+
+# access container:
+docker exec -it [NAME] bash
+
+# start apache service:
+service apache2 start
+
+# service commands
+service apache2 statues
+service apache2 stop
+
+# install dependecies
+apt update
+apt install apache2 -y
+
+# create our custom html page
+cd /var/www/html
+
+# start our container:
+docker start [NAME]
+
+========================================================================================
+# create image:
+nano Dockerfile
+
+# IMAGE Code:
+FROM debian:latest
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update
+RUN apt-get install -y apache2
+COPY index.html /var/www/html/index.html
+EXPOSE 80
+CMD ["apachectl","-D","FOREGROUND"]
+
+# create image copy:
+docker build -t [COPY IMAGE NAME] .
+
+# run image container:
+sudo docker run -d --name [NAME] -p 8085:80 [COPY IMAGE NAME]
+
+==================================================================================================================
+
+# KILL Switch:
+sudo docker stop $(sudo docker ps -q)
+
+# Container Formate Switch:
+sudo docker container prune
+
+# logs
+docker logs [NAME]
+
+======================================================================================
+
+docker login
+
+docker tag [copy image name] username/[copy image name]
+
+docker push username/[copy image name]
+
+
+
+3 apache containers with docker compose using my image
+
+
+=========================================================================================
+
+# compose with nginx
+
+sudo docker-compose down
+sudo docker rm -f apache_container1 apache_container2 apache_container3 nginx_primary nginx_backup nginx_entry 2>/dev/null
+sudo docker-compose up -d
+
+=================================================================================================
+# Swarm
+
+# share the image with the worker:
+~/Desktop/Swarm/deploy.sh
+
+# initialize a swarm as manager node:
+sudo docker swarm init --advertise-addr 192.168.56.101
+
+# join swarm:
+sudo docker swarm join --token [TOKEN_FROM_MANAGER] 192.168.56.101:2377
+
+# check swarm statues:
+sudo docker node ls
+
+# leave Swarm:
+sudo docker swarm leave --force
+
+# Start app in swarm: 
+~/Desktop/Swarm/deploy.sh
+
+# check app statues:
+sudo docker stack ps my_app
+
+# remove app in swarm:
+sudo docker stack rm [APP NAME]
+
