@@ -1,0 +1,20 @@
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f9;
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    margin: 0;
+}
+
+.card {
+    background: #ffffff;
+    padding: 2rem;
+    border-radius: 10px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+    text-align: center;
+}
+
+button {
+    padding: 0.5rem 1rem;
+    cursor: pointer; }
