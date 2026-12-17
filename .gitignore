@@ -4,3 +4,8 @@ venv
 *opencode*
 AGENTS.md
 docs/
+temp/
+
+.env
+
+__pycache__/
