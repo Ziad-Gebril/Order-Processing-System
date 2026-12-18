@@ -115,9 +115,9 @@ DROP TABLE IF EXISTS `CART`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `CART` (
-  `CARTID` int NOT NULL,
+  `CARTID` int NOT NULL AUTO_INCREMENT,
   PRIMARY KEY (`CARTID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -126,7 +126,7 @@ CREATE TABLE `CART` (
 
 LOCK TABLES `CART` WRITE;
 /*!40000 ALTER TABLE `CART` DISABLE KEYS */;
-INSERT INTO `CART` VALUES (1),(2),(3),(4);
+INSERT INTO `CART` VALUES (1),(2),(3),(4),(5);
 /*!40000 ALTER TABLE `CART` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -140,7 +140,7 @@ DROP TABLE IF EXISTS `CREDENTIALS`;
 CREATE TABLE `CREDENTIALS` (
   `CID` int NOT NULL,
   `UserID` int NOT NULL,
-  `UserName` varchar(100) NOT NULL,
+  `UserName` varchar(100) NOT NULL UNIQUE,
   `HashedPassword` varchar(255) NOT NULL COMMENT 'HASHED',
   PRIMARY KEY (`CID`),
   KEY `FK_USER_TO_CREDENTIALS` (`UserID`),
@@ -170,7 +170,7 @@ CREATE TABLE `CREDIT CARDS` (
   `UserID` int NOT NULL,
   `ExpiryDate` varchar(5) NOT NULL COMMENT 'formatted as MM/YY',
   `CardHolderName` varchar(150) NOT NULL,
-  `Last4Dig` int NOT NULL,
+  `Last4Dig` varchar(4) NOT NULL,
   PRIMARY KEY (`HashedCNUM`),
   KEY `FK_USER_TO_CREDIT CARDS` (`UserID`),
   CONSTRAINT `FK_USER_TO_CREDIT CARDS` FOREIGN KEY (`UserID`) REFERENCES `USER` (`UserID`)
@@ -197,7 +197,6 @@ CREATE TABLE `CartItems` (
   `CARTID` int NOT NULL,
   `ISBN` int NOT NULL,
   `Quantity` int NOT NULL DEFAULT '0',
-  `Price` decimal(10,2) NOT NULL,
   PRIMARY KEY (`CARTID`,`ISBN`),
   KEY `FK_Books_TO_CartItems` (`ISBN`),
   CONSTRAINT `FK_Books_TO_CartItems` FOREIGN KEY (`ISBN`) REFERENCES `Books` (`ISBN`),
@@ -211,7 +210,7 @@ CREATE TABLE `CartItems` (
 
 LOCK TABLES `CartItems` WRITE;
 /*!40000 ALTER TABLE `CartItems` DISABLE KEYS */;
-INSERT INTO `CartItems` VALUES (2,1000000003,2,220.00),(2,1000000005,1,150.00),(3,1000000001,1,250.00),(4,1000000006,1,350.00);
+INSERT INTO `CartItems` VALUES (2,1000000003,2),(2,1000000005,1),(3,1000000001,1),(4,1000000006,1);
 /*!40000 ALTER TABLE `CartItems` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -223,7 +222,7 @@ DROP TABLE IF EXISTS `ORDERS`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `ORDERS` (
-  `OrderID` int NOT NULL,
+  `OrderID` int NOT NULL AUTO_INCREMENT,
   `UserID` int NOT NULL,
   `Books_ISBN` int NOT NULL,
   `PublisherID` int NOT NULL,
@@ -237,7 +236,7 @@ CREATE TABLE `ORDERS` (
   CONSTRAINT `FK_Books_TO_ORDERS` FOREIGN KEY (`Books_ISBN`) REFERENCES `Books` (`ISBN`),
   CONSTRAINT `FK_PUBLISHER_TO_ORDERS` FOREIGN KEY (`PublisherID`) REFERENCES `PUBLISHER` (`PublisherID`),
   CONSTRAINT `FK_USER_TO_ORDERS` FOREIGN KEY (`UserID`) REFERENCES `USER` (`UserID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -285,14 +284,14 @@ DROP TABLE IF EXISTS `SALES`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `SALES` (
-  `SaleID` int NOT NULL,
+  `SaleID` int NOT NULL AUTO_INCREMENT,
   `UserID` int NOT NULL,
   `TotalPrice` decimal(10,2) NOT NULL,
   `Date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`SaleID`),
   KEY `FK_USER_TO_SALES` (`UserID`),
   CONSTRAINT `FK_USER_TO_SALES` FOREIGN KEY (`UserID`) REFERENCES `USER` (`UserID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -342,7 +341,7 @@ DROP TABLE IF EXISTS `USER`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `USER` (
-  `UserID` int NOT NULL,
+  `UserID` int NOT NULL AUTO_INCREMENT,
   `FName` varchar(50) NOT NULL,
   `MName` varchar(50) DEFAULT NULL,
   `LName` varchar(50) NOT NULL,
@@ -355,7 +354,7 @@ CREATE TABLE `USER` (
   UNIQUE KEY `UQ_USER_CARTID` (`CARTID`),
   CONSTRAINT `FK_CART_TO_USER` FOREIGN KEY (`CARTID`) REFERENCES `CART` (`CARTID`),
   CONSTRAINT `CHK_USER_Phone` CHECK (((`Phone` is null) or regexp_like(`Phone`,_latin1'^\\+20[0-9]{10}$')))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -364,7 +363,7 @@ CREATE TABLE `USER` (
 
 LOCK TABLES `USER` WRITE;
 /*!40000 ALTER TABLE `USER` DISABLE KEYS */;
-INSERT INTO `USER` VALUES (1,'Ziad','Mohamed','Gabriel',_binary '1','+201111111111','admin@test.com','Alexandria',1),(2,'Omar','Ahmed','Ali',_binary '0','+201222222222','omar@test.com','Cairo',2),(3,'Sara','Mohamed','Hassan',_binary '0','+201333333333','sara@test.com','Giza',3),(4,'Youssef',NULL,'Ibrahim',_binary '0','+201444444444','youssef@test.com','Alexandria',4);
+INSERT INTO `USER` VALUES (1,'Ziad','Mohamed','Gabriel',_binary '1','+201111111111','admin@test.com','Alexandria',1),(2,'Omar','Ahmed','Ali',_binary '0','+201222222222','omar@test.com','Cairo',2),(3,'Sara','Mohamed','Hassan',_binary '0','+201333333333','sara@test.com','Giza',3),(4,'Youssef',NULL,'Ibrahim',_binary '0','+201444444444','youssef@test.com','Alexandria',4),(6,'Faris','Mohamed','Zanky',_binary '1','+201111112561','user2@test.com','Alexandria',5);
 /*!40000 ALTER TABLE `USER` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -377,4 +376,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-06 21:38:45
+-- Dump completed on 2026-12-18 16:59:13
