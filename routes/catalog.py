@@ -75,7 +75,7 @@ def search():
     }
     if filters["category"] and filters["category"] not in CATEGORIES:
         filters["category"] = ""
-    if filters["year"] and not filters["year"].isdigit():
+    if filters["year"] and not (filters["year"].isascii() and filters["year"].isdigit()):
         filters["year"] = ""
     return _render_search(filters)
 
