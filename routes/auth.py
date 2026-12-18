@@ -102,6 +102,8 @@ def signup():
                 flash(str(exc), "error")
             except pymysql.err.IntegrityError:
                 flash("Could not create the account because some information is invalid or duplicated.", "error")
+            except pymysql.MySQLError:
+                flash("Could not create the account. Please check that every field is valid and not too long.", "error")
             else:
                 flash("Account created successfully. Please log in.", "success")
                 return redirect(url_for("auth.login"))
@@ -185,7 +187,7 @@ def profile():
             error = "First name and last name are required."
         elif not email or not EMAIL_RE.match(email):
             error = "Please enter a valid e-mail address."
-        elif phone or not PHONE_RE.match(phone):
+        elif not phone or not PHONE_RE.match(phone):
             error = "Phone number must be in the format +20 followed by 10 digits."
         elif not address:
             error = "Shipping address is required."
@@ -258,6 +260,9 @@ def profile():
                     )
         except ValueError as exc:
             flash(str(exc), "error")
+            return render_template("auth/profile.html", profile=_load_profile(user_id) or {})
+        except pymysql.MySQLError:
+            flash("Could not update your information. Please check that every field is valid and not too long.", "error")
             return render_template("auth/profile.html", profile=_load_profile(user_id) or {})
         else:
             session["username"] = final_username
