@@ -18,3 +18,7 @@ backup:
 
 restore:
 	docker exec -i DBCont mysql -uroot -proot < DB/backup.sql
+
+
+SQL:
+	docker exec -it DBCont mysql -uroot -proot
