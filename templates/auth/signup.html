@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Sign Up{% endblock %}
+{% block content %}
+<section class="auth-card card wide">
+  <h1>Create Customer Account</h1>
+  <p class="muted">Fill in your account details and shipping address. All fields except middle name are required.</p>
+  <form method="post" action="{{ url_for('auth.signup') }}">
+    <div class="form-grid two">
+      <label>
+        Username
+        <input type="text" name="username" value="{{ form.get('username', '') }}" required autofocus>
+      </label>
+      <label>
+        E-mail Address
+        <input type="email" name="email" value="{{ form.get('email', '') }}" required>
+      </label>
+      <label>
+        First Name
+        <input type="text" name="first_name" value="{{ form.get('first_name', '') }}" required>
+      </label>
+      <label>
+        Middle Name (optional)
+        <input type="text" name="middle_name" value="{{ form.get('middle_name', '') }}">
+      </label>
+      <label>
+        Last Name
+        <input type="text" name="last_name" value="{{ form.get('last_name', '') }}" required>
+      </label>
+      <label>
+        Phone Number
+        <input type="text" name="phone" value="{{ form.get('phone', '') }}" placeholder="+201234567890" required>
+      </label>
+      <label class="span-2">
+        Shipping Address
+        <input type="text" name="address" value="{{ form.get('address', '') }}" required>
+      </label>
+      <label>
+        Password
+        <input type="password" name="password" minlength="6" required>
+      </label>
+      <label>
+        Confirm Password
+        <input type="password" name="confirm_password" minlength="6" required>
+      </label>
+    </div>
+    <button class="btn btn-block" type="submit">Sign Up</button>
+  </form>
+  <p class="auth-switch">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a>.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Checkout{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <h1>Checkout</h1>
+  <p>Confirm your cart and pay with a valid credit card to complete your order.</p>
+</section>
+
+<div class="checkout-layout">
+  <div class="card">
+    <h2>Order Summary</h2>
+    {% if items %}
+    <table class="data-table compact">
+      <thead>
+        <tr>
+          <th>Book</th>
+          <th>Qty</th>
+          <th>Unit Price</th>
+          <th>Line Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td>{{ item.TITLE }}<br><span class="muted small">ISBN {{ item.ISBN }}</span></td>
+          <td>{{ item.Quantity }}</td>
+          <td>{{ "%.2f"|format(item.Price) }}</td>
+          <td>{{ "%.2f"|format(item.LineTotal) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3" class="total-label">Total</td>
+          <td class="total-value">{{ "%.2f"|format(total) }}</td>
+        </tr>
+      </tfoot>
+    </table>
+    {% else %}
+      <p class="empty-state">Your cart is empty. <a href="{{ url_for('catalog.search') }}">Browse books</a>.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Payment Details</h2>
+    {% if items %}
+    <form method="post" action="{{ url_for('checkout.checkout') }}" autocomplete="off">
+      <label>
+        Card Holder Name
+        <input type="text" name="cardholder_name" value="{{ form.get('cardholder_name', '') }}" required>
+      </label>
+      <label>
+        Credit Card Number
+        <input type="text" name="card_number" inputmode="numeric" placeholder="1234 5678 9012 3456" maxlength="23" required>
+      </label>
+      <label>
+        Expiry Date (MM/YY)
+        <input type="text" name="expiry_date" value="{{ form.get('expiry_date', '') }}" placeholder="MM/YY" maxlength="5" required>
+      </label>
+      <p class="hint">The card number is checked with the Luhn algorithm and the expiry date must be current or in the future. Only a hash and the last four digits are stored.</p>
+      <button class="btn btn-block" type="submit">Complete Checkout</button>
+    </form>
+    {% else %}
+      <p class="muted">Add items to your cart to enable checkout.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

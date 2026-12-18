@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Edit Personal Info{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <h1>Edit Personal Information</h1>
+  <p>Update your contact details, shipping address, username or password.</p>
+</section>
+
+<form class="card" method="post" action="{{ url_for('auth.profile') }}">
+  <h2>Account &amp; Personal Details</h2>
+  <div class="form-grid two">
+    <label>
+      Username
+      <input type="text" name="username" value="{{ profile.UserName }}" required>
+    </label>
+    <label>
+      E-mail Address
+      <input type="email" name="email" value="{{ profile.Email }}" required>
+    </label>
+    <label>
+      First Name
+      <input type="text" name="first_name" value="{{ profile.FName }}" required>
+    </label>
+    <label>
+      Middle Name (optional)
+      <input type="text" name="middle_name" value="{{ profile.MName or '' }}">
+    </label>
+    <label>
+      Last Name
+      <input type="text" name="last_name" value="{{ profile.LName }}" required>
+    </label>
+    <label>
+      Phone Number
+      <input type="text" name="phone" value="{{ profile.Phone or '' }}" placeholder="+201234567890" required>
+    </label>
+    <label class="span-2">
+      Shipping Address
+      <input type="text" name="address" value="{{ profile.Address }}" required>
+    </label>
+  </div>
+
+  <h2>Change Password</h2>
+  <p class="muted">Leave the password fields empty to keep your current password.</p>
+  <div class="form-grid three">
+    <label>
+      Current Password
+      <input type="password" name="current_password" autocomplete="current-password">
+    </label>
+    <label>
+      New Password
+      <input type="password" name="new_password" minlength="6" autocomplete="new-password">
+    </label>
+    <label>
+      Confirm New Password
+      <input type="password" name="confirm_password" minlength="6" autocomplete="new-password">
+    </label>
+  </div>
+  <div class="form-actions">
+    <button class="btn" type="submit">Save Changes</button>
+    <a class="btn btn-secondary" href="{{ url_for('catalog.search') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

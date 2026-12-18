@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Order #{{ order.SaleID }}{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <h1>Order #{{ order.SaleID }}</h1>
+  <p>Placed on {{ order.Date.strftime('%Y-%m-%d %H:%M') if order.Date else '—' }}</p>
+</section>
+
+<div class="card">
+  <div class="order-header">
+    <div>
+      <span class="muted">Order Number</span>
+      <h2>#{{ order.SaleID }}</h2>
+    </div>
+    <div class="order-total">
+      <span class="muted">Total Price</span>
+      <strong>{{ "%.2f"|format(order.TotalPrice) }}</strong>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Book ISBN</th>
+          <th>Book Name</th>
+          <th>Quantity</th>
+          <th>Unit Price</th>
+          <th>Line Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td>{{ item.ISBN }}</td>
+          <td>{{ item.TITLE }}</td>
+          <td>{{ item.Quantity }}</td>
+          <td>{{ "%.2f"|format(item.Price) }}</td>
+          <td>{{ "%.2f"|format(item.LineTotal) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="4" class="total-label">Order Total</td>
+          <td class="total-value">{{ "%.2f"|format(order.TotalPrice) }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <div class="form-actions">
+    <a class="btn btn-secondary" href="{{ url_for('orders.past_orders') }}">Back to Past Orders</a>
+    <a class="btn btn-secondary" href="{{ url_for('catalog.search') }}">Continue Shopping</a>
+  </div>
+</div>
+{% endblock %}
