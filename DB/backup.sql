@@ -103,7 +103,7 @@ CREATE TABLE `Books` (
 
 LOCK TABLES `Books` WRITE;
 /*!40000 ALTER TABLE `Books` DISABLE KEYS */;
-INSERT INTO `Books` VALUES (1000000001,'Introduction to Physics',1,2022,250.00,'Science',20,5),(1000000002,'The Art of Drawing',2,2021,180.00,'Art',15,4),(1000000003,'1984',3,1949,220.00,'History',30,8),(1000000004,'A Brief History of Time',1,1988,300.00,'Science',12,3),(1000000005,'Palace of Desire',2,1957,150.00,'Art',8,2),(1000000006,'Sapiens',3,2011,350.00,'History',25,5),(1000000007,'World Geography',1,2020,200.00,'Geography',18,4),(1000000008,'Understanding Religion',2,2019,175.00,'Religion',10,3);
+INSERT INTO `Books` VALUES (1000000001,'Introduction to Physics',1,2022,250.00,'Science',19,5),(1000000002,'The Art of Drawing',2,2021,180.00,'Art',15,4),(1000000003,'1984',3,1949,220.00,'History',26,8),(1000000004,'A Brief History of Time',1,1988,300.00,'Science',11,3),(1000000005,'Palace of Desire',2,1957,150.00,'Art',7,2),(1000000006,'Sapiens',3,2011,350.00,'History',25,5),(1000000007,'World Geography',1,2020,200.00,'Geography',15,4),(1000000008,'Understanding Religion',2,2019,175.00,'Religion',6,3);
 /*!40000 ALTER TABLE `Books` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -117,7 +117,7 @@ DROP TABLE IF EXISTS `CART`;
 CREATE TABLE `CART` (
   `CARTID` int NOT NULL AUTO_INCREMENT,
   PRIMARY KEY (`CARTID`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -126,7 +126,7 @@ CREATE TABLE `CART` (
 
 LOCK TABLES `CART` WRITE;
 /*!40000 ALTER TABLE `CART` DISABLE KEYS */;
-INSERT INTO `CART` VALUES (1),(2),(3),(4),(5);
+INSERT INTO `CART` VALUES (1),(2),(3),(4),(5),(6);
 /*!40000 ALTER TABLE `CART` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -140,12 +140,13 @@ DROP TABLE IF EXISTS `CREDENTIALS`;
 CREATE TABLE `CREDENTIALS` (
   `CID` int NOT NULL AUTO_INCREMENT,
   `UserID` int NOT NULL,
-  `UserName` varchar(100) NOT NULL UNIQUE,
+  `UserName` varchar(100) NOT NULL,
   `HashedPassword` varchar(255) NOT NULL COMMENT 'HASHED',
   PRIMARY KEY (`CID`),
+  UNIQUE KEY `UserName` (`UserName`),
   KEY `FK_USER_TO_CREDENTIALS` (`UserID`),
   CONSTRAINT `FK_USER_TO_CREDENTIALS` FOREIGN KEY (`UserID`) REFERENCES `USER` (`UserID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -154,7 +155,7 @@ CREATE TABLE `CREDENTIALS` (
 
 LOCK TABLES `CREDENTIALS` WRITE;
 /*!40000 ALTER TABLE `CREDENTIALS` DISABLE KEYS */;
-INSERT INTO `CREDENTIALS` VALUES (1,1,'admin','dummy_hash_admin'),(2,2,'omar','dummy_hash_omar'),(3,3,'sara','dummy_hash_sara'),(4,4,'youssef','dummy_hash_youssef');
+INSERT INTO `CREDENTIALS` VALUES (1,1,'admin','dummy_hash_admin'),(2,2,'omar','dummy_hash_omar'),(3,3,'sara','dummy_hash_sara'),(4,4,'youssef','dummy_hash_youssef'),(5,7,'abdelaziz','scrypt:32768:8:1$WbJoQSUHO5Z92gHV$34c9845ecd644a182eb2b36a202aa198f46480215fde2cb42de0d95fe4cd26d55c83344dfe900c67721325d65e6876597dd159478c22514d75581f59a804ccff');
 /*!40000 ALTER TABLE `CREDENTIALS` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -183,6 +184,7 @@ CREATE TABLE `CREDIT CARDS` (
 
 LOCK TABLES `CREDIT CARDS` WRITE;
 /*!40000 ALTER TABLE `CREDIT CARDS` DISABLE KEYS */;
+INSERT INTO `CREDIT CARDS` VALUES ('9bbef19476623ca56c17da75fd57734dbf82530686043a6e491c6d71befe8f6e',7,'12/31','abdelaziz','1111'),('dd13cdf9af9dd3baf46ce96aecd7163cabf381ccb21e63f15f0fa10b1c663fa9',7,'11/37','abdelaziz2','1881');
 /*!40000 ALTER TABLE `CREDIT CARDS` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -291,7 +293,7 @@ CREATE TABLE `SALES` (
   PRIMARY KEY (`SaleID`),
   KEY `FK_USER_TO_SALES` (`UserID`),
   CONSTRAINT `FK_USER_TO_SALES` FOREIGN KEY (`UserID`) REFERENCES `USER` (`UserID`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -300,7 +302,7 @@ CREATE TABLE `SALES` (
 
 LOCK TABLES `SALES` WRITE;
 /*!40000 ALTER TABLE `SALES` DISABLE KEYS */;
-INSERT INTO `SALES` VALUES (1,2,470.00,'2026-10-15 12:30:00'),(2,3,350.00,'2026-11-02 15:45:00'),(3,2,300.00,'2026-11-20 10:15:00'),(4,4,400.00,'2026-12-01 18:00:00');
+INSERT INTO `SALES` VALUES (1,2,470.00,'2026-10-15 12:30:00'),(2,3,350.00,'2026-11-02 15:45:00'),(3,2,300.00,'2026-11-20 10:15:00'),(4,4,400.00,'2026-12-01 18:00:00'),(5,7,765.00,'2026-12-18 23:13:09'),(6,7,1145.00,'2026-12-18 23:30:42'),(7,7,970.00,'2026-12-18 23:30:53');
 /*!40000 ALTER TABLE `SALES` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -329,7 +331,7 @@ CREATE TABLE `SALES_ITEMS` (
 
 LOCK TABLES `SALES_ITEMS` WRITE;
 /*!40000 ALTER TABLE `SALES_ITEMS` DISABLE KEYS */;
-INSERT INTO `SALES_ITEMS` VALUES (1,1000000001,1,250.00),(1,1000000002,1,180.00),(2,1000000006,1,350.00),(3,1000000004,1,300.00),(4,1000000007,2,200.00);
+INSERT INTO `SALES_ITEMS` VALUES (1,1000000001,1,250.00),(1,1000000002,1,180.00),(2,1000000006,1,350.00),(3,1000000004,1,300.00),(4,1000000007,2,200.00),(5,1000000003,2,220.00),(5,1000000005,1,150.00),(5,1000000008,1,175.00),(6,1000000003,1,220.00),(6,1000000007,2,200.00),(6,1000000008,3,175.00),(7,1000000001,1,250.00),(7,1000000003,1,220.00),(7,1000000004,1,300.00),(7,1000000007,1,200.00);
 /*!40000 ALTER TABLE `SALES_ITEMS` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -354,7 +356,7 @@ CREATE TABLE `USER` (
   UNIQUE KEY `UQ_USER_CARTID` (`CARTID`),
   CONSTRAINT `FK_CART_TO_USER` FOREIGN KEY (`CARTID`) REFERENCES `CART` (`CARTID`),
   CONSTRAINT `CHK_USER_Phone` CHECK (((`Phone` is null) or regexp_like(`Phone`,_latin1'^\\+20[0-9]{10}$')))
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -363,7 +365,7 @@ CREATE TABLE `USER` (
 
 LOCK TABLES `USER` WRITE;
 /*!40000 ALTER TABLE `USER` DISABLE KEYS */;
-INSERT INTO `USER` VALUES (1,'Ziad','Mohamed','Gabriel',_binary '1','+201111111111','admin@test.com','Alexandria',1),(2,'Omar','Ahmed','Ali',_binary '0','+201222222222','omar@test.com','Cairo',2),(3,'Sara','Mohamed','Hassan',_binary '0','+201333333333','sara@test.com','Giza',3),(4,'Youssef',NULL,'Ibrahim',_binary '0','+201444444444','youssef@test.com','Alexandria',4),(6,'Faris','Mohamed','Zanky',_binary '1','+201111112561','user2@test.com','Alexandria',5);
+INSERT INTO `USER` VALUES (1,'Ziad','Mohamed','Gabriel',_binary '1','+201111111111','admin@test.com','Alexandria',1),(2,'Omar','Ahmed','Ali',_binary '0','+201222222222','omar@test.com','Cairo',2),(3,'Sara','Mohamed','Hassan',_binary '0','+201333333333','sara@test.com','Giza',3),(4,'Youssef',NULL,'Ibrahim',_binary '0','+201444444444','youssef@test.com','Alexandria',4),(6,'Faris','Mohamed','Zanky',_binary '1','+201111112561','user2@test.com','Alexandria',5),(7,'Abdelaziz','Islam','Galal',_binary '0','+201148266467','abdelaziz.islam.galal@gmail.com','.',6);
 /*!40000 ALTER TABLE `USER` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -376,4 +378,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-18 16:59:13
+-- Dump completed on 2026-12-18 23:33:43

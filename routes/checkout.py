@@ -59,6 +59,8 @@ def checkout():
         "SELECT HashedCNUM, Last4Dig, ExpiryDate, CardHolderName FROM `CREDIT CARDS` WHERE UserID = %s",
         (user_id,)
     )
+    for c in saved_cards:
+        c["Expired"] = not expiry_valid(c["ExpiryDate"])
     
     if request.method == "GET":
         for message in stock_problems(items):
