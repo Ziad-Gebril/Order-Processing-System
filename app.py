@@ -23,12 +23,13 @@ def create_app(config_object=None):
     # from routes.catalog import catalog_bp
     # from routes.checkout import checkout_bp
     # from routes.orders import orders_bp
-
     # app.register_blueprint(auth_bp)
     # app.register_blueprint(catalog_bp)
     # app.register_blueprint(cart_bp)
     # app.register_blueprint(checkout_bp)
     # app.register_blueprint(orders_bp)
+     from routes.reports import reports_bp
+    app.register_blueprint(reports_bp)
 
     @app.context_processor
     def inject_globals():
