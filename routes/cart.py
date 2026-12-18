@@ -159,6 +159,8 @@ def update_cart_item():
             )
     except ValueError as exc:
         flash(str(exc), "error")
+    except pymysql.MySQLError:
+        flash("Could not update your cart.", "error")
     else:
         flash("Cart updated.", "success")
 
