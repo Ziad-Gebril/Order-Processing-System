@@ -28,7 +28,7 @@ def create_app(config_object=None):
     # app.register_blueprint(cart_bp)
     # app.register_blueprint(checkout_bp)
     # app.register_blueprint(orders_bp)
-     from routes.reports import reports_bp
+    from routes.reports import reports_bp
     app.register_blueprint(reports_bp)
 
     @app.context_processor
