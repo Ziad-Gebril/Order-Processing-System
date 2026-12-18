@@ -96,7 +96,7 @@ CREATE TABLE IF NOT EXISTS CartItems
 
 CREATE TABLE IF NOT EXISTS CREDENTIALS
 (
-  CID            INT          NOT NULL,
+  CID            INT          NOT NULL AUTO_INCREMENT,
   UserID         INT          NOT NULL,
   UserName       VARCHAR(100) NOT NULL UNIQUE,
   HashedPassword VARCHAR(255) NOT NULL COMMENT 'HASHED',

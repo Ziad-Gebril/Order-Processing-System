@@ -138,7 +138,7 @@ DROP TABLE IF EXISTS `CREDENTIALS`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `CREDENTIALS` (
-  `CID` int NOT NULL,
+  `CID` int NOT NULL AUTO_INCREMENT,
   `UserID` int NOT NULL,
   `UserName` varchar(100) NOT NULL UNIQUE,
   `HashedPassword` varchar(255) NOT NULL COMMENT 'HASHED',

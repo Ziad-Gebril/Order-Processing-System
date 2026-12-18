@@ -141,15 +141,15 @@ def checkout():
                 total_price += unit_price * qty
                 line_items.append((isbn, qty, unit_price))
                 
-            sale_id = db.next_id(cursor, "SALES", "SaleID")
             cursor.execute(
                 """
-                INSERT INTO SALES (SaleID, UserID, TotalPrice, Date)
-                VALUES (%s, %s, %s, NOW())
+                INSERT INTO SALES (UserID, TotalPrice, Date)
+                VALUES (%s, %s, NOW())
                 """,
-                (sale_id, user_id, total_price),
+                (user_id, total_price),
             )
-            
+            sale_id = cursor.lastrowid
+
             for isbn, qty, unit_price in line_items:
                 cursor.execute(
                     """

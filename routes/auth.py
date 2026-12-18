@@ -68,18 +68,16 @@ def signup():
                     if cursor.fetchone():
                         raise ValueError("This username is already taken.")
 
-                    cart_id = db.next_id(cursor, "CART", "CARTID")
-                    cursor.execute("INSERT INTO CART (CARTID) VALUES (%s)", (cart_id,))
+                    cursor.execute("INSERT INTO CART () VALUES ()")
+                    cart_id = cursor.lastrowid
 
-                    user_id = db.next_id(cursor, "USER", "UserID")
                     cursor.execute(
                         """
                         INSERT INTO `USER`
-                            (UserID, FName, MName, LName, Role, Phone, Email, Address, CARTID)
-                        VALUES (%s, %s, %s, %s, '0', %s, %s, %s, %s)
+                            (FName, MName, LName, Role, Phone, Email, Address, CARTID)
+                        VALUES (%s, %s, %s, '0', %s, %s, %s, %s)
                         """,
                         (
-                            user_id,
                             form["first_name"],
                             form["middle_name"] or None,
                             form["last_name"],
@@ -89,14 +87,14 @@ def signup():
                             cart_id,
                         ),
                     )
+                    user_id = cursor.lastrowid
 
-                    cid = db.next_id(cursor, "CREDENTIALS", "CID")
                     cursor.execute(
                         """
-                        INSERT INTO CREDENTIALS (CID, UserID, UserName, HashedPassword)
-                        VALUES (%s, %s, %s, %s)
+                        INSERT INTO CREDENTIALS (UserID, UserName, HashedPassword)
+                        VALUES (%s, %s, %s)
                         """,
-                        (cid, user_id, username, generate_password_hash(password)),
+                        (user_id, username, generate_password_hash(password)),
                     )
             except ValueError as exc:
                 flash(str(exc), "error")
