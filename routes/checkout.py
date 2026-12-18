@@ -38,62 +38,93 @@ def expiry_valid(expiry):
     today = date.today()
     return (year, month) >= (today.year, today.month)
 
-def _render_checkout(items, total, form=None):
+def _render_checkout(items, total, form=None, saved_cards=None):
     return render_template(
         "checkout/checkout.html",
         items=items,
         total=total,
         form=form or {},
+        saved_cards=saved_cards or [],
     )
 
 @checkout_bp.route("/checkout", methods=["GET", "POST"])
 @customer_required
 def checkout():
     cart_id = int(session["cart_id"])
+    user_id = int(session["user_id"])
     items, total = get_cart_items(cart_id)
+    
+    # Fetch previously saved cards for this user
+    saved_cards = db.query_all(
+        "SELECT HashedCNUM, Last4Dig, ExpiryDate, CardHolderName FROM `CREDIT CARDS` WHERE UserID = %s",
+        (user_id,)
+    )
     
     if request.method == "GET":
         for message in stock_problems(items):
             flash(message + " Please update your cart before paying.", "error")
-        return _render_checkout(items, total)
+        return _render_checkout(items, total, saved_cards=saved_cards)
         
     if not items:
         flash("Your cart is empty. Add books before checking out.", "error")
         return redirect(url_for("cart.view_cart"))
         
-    raw_card = request.form.get("card_number") or request.form.get("cardnumber") or ""
-    expiry = (request.form.get("expiry_date") or request.form.get("expiry") or "").strip()
-    cardholder = (
-        request.form.get("cardholder_name")
-        or request.form.get("card_holder_name")
-        or request.form.get("cardholder")
-        or ""
-    ).strip()
+    # Check if the user selected a saved card via a form field named 'saved_card_hash'
+    saved_card_hash = request.form.get("saved_card_hash")
+    is_new_card = not saved_card_hash
     
-    form = {"cardholder_name": cardholder, "expiry_date": expiry}
-    card_number = re.sub(r"[\s-]", "", raw_card)
-    
-    if not card_number.isdigit() or not (13 <= len(card_number) <= 19):
-        flash("Please enter a valid credit card number (13-19 digits).", "error")
-        return _render_checkout(items, total, form)
+    if saved_card_hash:
+        # user selected a saved card, find it in the saved_cards list
+        card_row = next((c for c in saved_cards if c["HashedCNUM"] == saved_card_hash), None)
         
-    if not luhn_valid(card_number):
-        flash("The credit card number is invalid (failed checksum validation).", "error")
-        return _render_checkout(items, total, form)
+        if not card_row:
+            flash("Invalid saved card selection.", "error")
+            return _render_checkout(items, total, form={}, saved_cards=saved_cards)
+            
+        if not expiry_valid(card_row["ExpiryDate"]):
+            flash("The selected card has expired. Please choose another or enter a new one.", "error")
+            return _render_checkout(items, total, form={}, saved_cards=saved_cards)
+            
+        # Use the stored details directly
+        card_hash = card_row["HashedCNUM"]
+        last4 = card_row["Last4Dig"]
+        expiry = card_row["ExpiryDate"]
+        cardholder = card_row["CardHolderName"]
+        form = {"cardholder_name": cardholder, "expiry_date": expiry}
         
-    if not expiry_valid(expiry):
-        flash("Please enter a valid, unexpired expiry date in MM/YY format.", "error")
-        return _render_checkout(items, total, form)
+    else:
+        # --- USER IS ENTERING A NEW CARD ---
+        raw_card = request.form.get("card_number") or request.form.get("cardnumber") or ""
+        expiry = (request.form.get("expiry_date") or request.form.get("expiry") or "").strip()
+        cardholder = (
+            request.form.get("cardholder_name")
+            or request.form.get("card_holder_name")
+            or request.form.get("cardholder")
+            or ""
+        ).strip()
         
-    if not cardholder:
-        flash("Card holder name is required.", "error")
-        return _render_checkout(items, total, form)
+        form = {"cardholder_name": cardholder, "expiry_date": expiry}
+        card_number = re.sub(r"[\s-]", "", raw_card)
         
-    user_id = int(session["user_id"])
-    card_hash = hashlib.sha256(card_number.encode("utf-8")).hexdigest()
-    # Kept as a string slice to perfectly match the VARCHAR(4) schema requirement
-    last4 = card_number[-4:]  
-    
+        if not card_number.isdigit() or not (13 <= len(card_number) <= 19):
+            flash("Please enter a valid credit card number (13-19 digits).", "error")
+            return _render_checkout(items, total, form, saved_cards)
+            
+        if not luhn_valid(card_number):
+            flash("The credit card number is invalid (failed checksum validation).", "error")
+            return _render_checkout(items, total, form, saved_cards)
+            
+        if not expiry_valid(expiry):
+            flash("Please enter a valid, unexpired expiry date in MM/YY format.", "error")
+            return _render_checkout(items, total, form, saved_cards)
+            
+        if not cardholder:
+            flash("Card holder name is required.", "error")
+            return _render_checkout(items, total, form, saved_cards)
+            
+        card_hash = hashlib.sha256(card_number.encode("utf-8")).hexdigest()
+        last4 = card_number[-4:]  # Kept as string to match VARCHAR(4)
+        
     try:
         with db.tx() as cursor:
             # Re-read and lock the cart rows inside the transaction.
@@ -136,7 +167,6 @@ def checkout():
                         f"Insufficient stock for '{book['TITLE']}': "
                         f"requested {qty}, available {book['StockQuantity']}."
                     )
-                # Always charge the live catalogue price (locked above), never a stale copy.
                 unit_price = Decimal(book["Selling_Price"])
                 total_price += unit_price * qty
                 line_items.append((isbn, qty, unit_price))
@@ -167,33 +197,33 @@ def checkout():
                     (qty, isbn),
                 )
                 
-            # Store only a hash and the last four digits of the card; never the raw PAN.
-            # Backticks are used around `CREDIT CARDS` to match the exact unchanged SQL schema.
-            cursor.execute(
-                """
-                INSERT INTO `CREDIT CARDS`
-                    (HashedCNUM, UserID, ExpiryDate, CardHolderName, Last4Dig)
-                VALUES (%s, %s, %s, %s, %s) AS incoming
-                ON DUPLICATE KEY UPDATE
-                    UserID = incoming.UserID,
-                    ExpiryDate = incoming.ExpiryDate,
-                    CardHolderName = incoming.CardHolderName,
-                    Last4Dig = incoming.Last4Dig
-                """,
-                (card_hash, user_id, expiry, cardholder, last4),
-            )
-            
+            # Only save to the database if it's a newly entered card
+            if is_new_card:
+                cursor.execute(
+                    """
+                    INSERT INTO `CREDIT CARDS`
+                        (HashedCNUM, UserID, ExpiryDate, CardHolderName, Last4Dig)
+                    VALUES (%s, %s, %s, %s, %s) AS incoming
+                    ON DUPLICATE KEY UPDATE
+                        UserID = incoming.UserID,
+                        ExpiryDate = incoming.ExpiryDate,
+                        CardHolderName = incoming.CardHolderName,
+                        Last4Dig = incoming.Last4Dig
+                    """,
+                    (card_hash, user_id, expiry, cardholder, last4),
+                )
+                
             cursor.execute("DELETE FROM CartItems WHERE CARTID = %s", (cart_id,))
             
     except ValueError as exc:
         flash(str(exc), "error")
         items, total = get_cart_items(cart_id)
-        return _render_checkout(items, total, form)
+        return _render_checkout(items, total, form, saved_cards)
     except pymysql.MySQLError as exc:
         message = exc.args[-1] if exc.args else str(exc)
         flash(f"Checkout could not be completed: {message}", "error")
         items, total = get_cart_items(cart_id)
-        return _render_checkout(items, total, form)
+        return _render_checkout(items, total, form, saved_cards)
         
     flash("Payment validated and order placed successfully.", "success")
     return redirect(url_for("orders.order_detail", sale_id=sale_id))
