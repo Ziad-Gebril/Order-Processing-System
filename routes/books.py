@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, session
 import db
 
 books_bp = Blueprint("books", __name__, url_prefix="/api/books")
@@ -6,6 +6,13 @@ books_bp = Blueprint("books", __name__, url_prefix="/api/books")
 
 @books_bp.route("/add", methods=["POST"])
 def add_book():
+
+
+    role = session.get("role")
+
+    if role not in ("1", b"1", 1):
+        return jsonify({"error": "Admin access required"}), 403
+
     data = request.get_json()
 
     if not data:
@@ -14,8 +21,11 @@ def add_book():
     isbn = data.get("ISBN")
 
     title = data.get("TITLE")
-    if isinstance(title, str):
-        title = title.strip()
+
+    if not isinstance(title, str):
+        return jsonify({"error": "Title must be text"}), 400
+
+    title = title.strip()
 
 
     publisher_id = data.get("PublisherID")
@@ -84,6 +94,11 @@ def add_book():
 @books_bp.route("/modify/<int:isbn>", methods=["PUT"])
 def modify_book(isbn):
 
+    role = session.get("role")
+
+    if role not in ("1", b"1", 1):
+        return jsonify({"error": "Admin access required"}), 403
+
     existing_book = db.query_one("SELECT ISBN FROM Books WHERE ISBN = %s", (isbn,))
 
     if existing_book is None:
@@ -103,9 +118,13 @@ def modify_book(isbn):
     threshold = data.get("Threshold")
 
     if title is not None:
-        title = title.strip()
-    if not title:
-        return jsonify({"error": "Title cannot be empty"}), 400
+            if not isinstance(title, str):
+                return jsonify({"error": "Title must be text"}), 400
+
+            title = title.strip()
+
+            if not title:
+                return jsonify({"error": "Title cannot be empty"}), 400
 
     try:
         if publisher_id is not None:
@@ -150,8 +169,8 @@ def modify_book(isbn):
     if publisher_id is not None:
         publisher = db.query_one("SELECT PublisherID FROM PUBLISHER WHERE PublisherID = %s",(publisher_id,))
 
-    if publisher is None:
-        return jsonify({"error": "Publisher not found"}), 404
+        if publisher is None:
+            return jsonify({"error": "Publisher not found"}), 404
 
     if all(value is None for value in [title, publisher_id, publication_year,selling_price, category, stock, threshold]):
         return jsonify({"error": "No fields provided for update"}), 400
@@ -194,3 +213,109 @@ def modify_book(isbn):
     db.execute(sql, tuple(values))
 
     return jsonify({"message": "Book updated successfully"}), 200
+
+
+
+@books_bp.route("/confirm/<int:order_id>", methods=["POST"])
+def confirm_order(order_id):
+
+
+    role = session.get("role")
+
+    if role not in ("1", b"1", 1):
+        return jsonify({"error": "Admin access required"}), 403
+
+   
+    order = db.query_one(
+        "SELECT OrderID, state FROM ORDERS WHERE OrderID = %s",
+        (order_id,)
+    )
+
+    if order is None:
+        return jsonify({"error": "Order not found"}), 404
+
+  
+    if order["state"] not in ("0", b"0", 0):
+        return jsonify({"error": "Order is already confirmed"}), 409
+
+   
+    _, affected_rows = db.execute("UPDATE ORDERS SET state = _binary '1' ""WHERE OrderID = %s AND state = _binary '0'",(order_id,))
+
+    if affected_rows == 0:
+        return jsonify({"error": "Order is already confirmed"}), 409
+
+    return jsonify({"message": "Order confirmed successfully"}), 200
+
+
+
+@books_bp.route("/search", methods=["GET"])
+def search_books():
+
+    isbn = request.args.get("isbn")
+    title = request.args.get("title")
+    category = request.args.get("category")
+    author = request.args.get("author")
+    publisher = request.args.get("publisher")
+
+    sql = """
+        SELECT DISTINCT
+            Books.ISBN,
+            Books.TITLE,
+            Books.PublisherID,
+            PUBLISHER.Name AS Publisher,
+            Books.Publication_Year,
+            Books.Selling_Price,
+            Books.Category,
+            Books.StockQuantity,
+            Books.Threshold,
+            CASE
+                WHEN Books.StockQuantity > 0 THEN 'Available'
+                ELSE 'Out of stock'
+            END AS Availability
+        FROM Books
+        JOIN PUBLISHER
+            ON Books.PublisherID = PUBLISHER.PublisherID
+        LEFT JOIN BookAuthors
+            ON Books.ISBN = BookAuthors.ISBN
+        LEFT JOIN AUTHOR
+            ON BookAuthors.AuthorID = AUTHOR.AuthorID
+    """
+    conditions = []
+    values = []
+
+    if isbn:
+        try:
+            isbn = int(isbn)
+        except ValueError:
+            return jsonify({"error": "ISBN must be a number"}), 400
+
+        if isbn <= 0:
+            return jsonify({"error": "ISBN must be positive"}), 400
+
+        conditions.append("Books.ISBN = %s")
+        values.append(isbn)
+
+    if title:
+        conditions.append("Books.TITLE LIKE %s")
+        values.append("%" + title + "%")
+
+    if category:
+        conditions.append("Books.Category = %s")
+        values.append(category)
+
+    if author:
+        conditions.append("AUTHOR.Name LIKE %s")
+        values.append("%" + author + "%")
+
+    if publisher:
+        conditions.append("PUBLISHER.Name LIKE %s")
+        values.append("%" + publisher + "%")
+
+    if conditions:
+        sql += " WHERE " + " AND ".join(conditions)
+
+    sql += " ORDER BY Books.TITLE"
+
+    books = db.query_all(sql, tuple(values))
+
+    return jsonify({"count": len(books),"books": books}), 200
