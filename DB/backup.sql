@@ -117,7 +117,7 @@ DROP TABLE IF EXISTS `CART`;
 CREATE TABLE `CART` (
   `CARTID` int NOT NULL AUTO_INCREMENT,
   PRIMARY KEY (`CARTID`)
-) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -126,7 +126,7 @@ CREATE TABLE `CART` (
 
 LOCK TABLES `CART` WRITE;
 /*!40000 ALTER TABLE `CART` DISABLE KEYS */;
-INSERT INTO `CART` VALUES (1),(2),(3),(4),(5),(6);
+INSERT INTO `CART` VALUES (1),(2),(3),(4),(5);
 /*!40000 ALTER TABLE `CART` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -140,7 +140,7 @@ DROP TABLE IF EXISTS `CREDENTIALS`;
 CREATE TABLE `CREDENTIALS` (
   `CID` int NOT NULL AUTO_INCREMENT,
   `UserID` int NOT NULL,
-  `UserName` varchar(100) NOT NULL,
+  `UserName` varchar(100) NOT NULL UNIQUE,
   `HashedPassword` varchar(255) NOT NULL COMMENT 'HASHED',
   PRIMARY KEY (`CID`),
   UNIQUE KEY `UserName` (`UserName`),
@@ -293,7 +293,7 @@ CREATE TABLE `SALES` (
   PRIMARY KEY (`SaleID`),
   KEY `FK_USER_TO_SALES` (`UserID`),
   CONSTRAINT `FK_USER_TO_SALES` FOREIGN KEY (`UserID`) REFERENCES `USER` (`UserID`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -356,7 +356,7 @@ CREATE TABLE `USER` (
   UNIQUE KEY `UQ_USER_CARTID` (`CARTID`),
   CONSTRAINT `FK_CART_TO_USER` FOREIGN KEY (`CARTID`) REFERENCES `CART` (`CARTID`),
   CONSTRAINT `CHK_USER_Phone` CHECK (((`Phone` is null) or regexp_like(`Phone`,_latin1'^\\+20[0-9]{10}$')))
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -365,7 +365,7 @@ CREATE TABLE `USER` (
 
 LOCK TABLES `USER` WRITE;
 /*!40000 ALTER TABLE `USER` DISABLE KEYS */;
-INSERT INTO `USER` VALUES (1,'Ziad','Mohamed','Gabriel',_binary '1','+201111111111','admin@test.com','Alexandria',1),(2,'Omar','Ahmed','Ali',_binary '0','+201222222222','omar@test.com','Cairo',2),(3,'Sara','Mohamed','Hassan',_binary '0','+201333333333','sara@test.com','Giza',3),(4,'Youssef',NULL,'Ibrahim',_binary '0','+201444444444','youssef@test.com','Alexandria',4),(6,'Faris','Mohamed','Zanky',_binary '1','+201111112561','user2@test.com','Alexandria',5),(7,'Abdelaziz','Islam','Galal',_binary '0','+201148266467','abdelaziz.islam.galal@gmail.com','.',6);
+INSERT INTO `USER` VALUES (1,'Ziad','Mohamed','Gabriel',_binary '1','+201111111111','admin@test.com','Alexandria',1),(2,'Omar','Ahmed','Ali',_binary '0','+201222222222','omar@test.com','Cairo',2),(3,'Sara','Mohamed','Hassan',_binary '0','+201333333333','sara@test.com','Giza',3),(4,'Youssef',NULL,'Ibrahim',_binary '0','+201444444444','youssef@test.com','Alexandria',4),(6,'Faris','Mohamed','Zanky',_binary '1','+201111112561','user2@test.com','Alexandria',5);
 /*!40000 ALTER TABLE `USER` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -378,4 +378,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-18 23:33:43
+-- Dump completed on 2026-12-18 16:59:13

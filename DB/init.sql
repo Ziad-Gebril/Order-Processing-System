@@ -167,6 +167,8 @@ CREATE TABLE IF NOT EXISTS SALES_ITEMS
     REFERENCES Books (ISBN)
 );
 
+
+
 -- Triggers
 
 DROP TRIGGER IF EXISTS trg_orders_after_update_confirm;
