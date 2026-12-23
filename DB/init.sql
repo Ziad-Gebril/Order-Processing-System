@@ -23,13 +23,13 @@ CREATE TABLE IF NOT EXISTS AUTHOR
 
 CREATE TABLE IF NOT EXISTS CART
 (
-  CARTID INT NOT NULL,
+  CARTID INT NOT NULL AUTO_INCREMENT,
   PRIMARY KEY (CARTID)
 );
 
 CREATE TABLE IF NOT EXISTS USER
 (
-  UserID  INT          NOT NULL,
+  UserID  INT          NOT NULL AUTO_INCREMENT,
   FName   VARCHAR(50)  NOT NULL,
   MName   VARCHAR(50)  NULL,
   LName   VARCHAR(50)  NOT NULL,
@@ -85,7 +85,6 @@ CREATE TABLE IF NOT EXISTS CartItems
   CARTID   INT           NOT NULL,
   ISBN     INT           NOT NULL,
   Quantity INT           NOT NULL DEFAULT 0,
-  Price    DECIMAL(10,2) NOT NULL,
   PRIMARY KEY (CARTID, ISBN),
   CONSTRAINT FK_CART_TO_CartItems
     FOREIGN KEY (CARTID)
@@ -99,7 +98,7 @@ CREATE TABLE IF NOT EXISTS CREDENTIALS
 (
   CID            INT          NOT NULL,
   UserID         INT          NOT NULL,
-  UserName       VARCHAR(100) NOT NULL,
+  UserName       VARCHAR(100) NOT NULL UNIQUE,
   HashedPassword VARCHAR(255) NOT NULL COMMENT 'HASHED',
   PRIMARY KEY (CID),
   CONSTRAINT FK_USER_TO_CREDENTIALS
@@ -113,7 +112,7 @@ CREATE TABLE IF NOT EXISTS `CREDIT CARDS`
   UserID         INT          NOT NULL,
   ExpiryDate     VARCHAR(5)   NOT NULL COMMENT 'formatted as MM/YY',
   CardHolderName VARCHAR(150) NOT NULL,
-  Last4Dig       INT          NOT NULL,
+  Last4Dig       VARCHAR(4)   NOT NULL,
   PRIMARY KEY (HashedCNUM),
   CONSTRAINT `FK_USER_TO_CREDIT CARDS`
     FOREIGN KEY (UserID)
@@ -122,7 +121,7 @@ CREATE TABLE IF NOT EXISTS `CREDIT CARDS`
 
 CREATE TABLE IF NOT EXISTS ORDERS
 (
-  OrderID     INT      NOT NULL,
+  OrderID     INT      NOT NULL AUTO_INCREMENT,
   UserID      INT      NOT NULL,
   Books_ISBN  INT      NOT NULL,
   PublisherID INT      NOT NULL,
@@ -143,7 +142,7 @@ CREATE TABLE IF NOT EXISTS ORDERS
 
 CREATE TABLE IF NOT EXISTS SALES
 (
-  SaleID     INT           NOT NULL,
+  SaleID     INT           NOT NULL AUTO_INCREMENT,
   UserID     INT           NOT NULL,
   TotalPrice DECIMAL(10,2) NOT NULL,
   Date       DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -167,5 +166,90 @@ CREATE TABLE IF NOT EXISTS SALES_ITEMS
     FOREIGN KEY (ISBN)
     REFERENCES Books (ISBN)
 );
+
+
+
+-- Triggers
+
+DROP TRIGGER IF EXISTS trg_orders_after_update_confirm;
+DELIMITER //
+CREATE TRIGGER trg_orders_after_update_confirm
+AFTER UPDATE ON ORDERS
+FOR EACH ROW
+BEGIN
+  IF OLD.state <> _binary '1' AND NEW.state = _binary '1' THEN
+    UPDATE Books
+    SET StockQuantity = StockQuantity + NEW.Quantity
+    WHERE ISBN = NEW.Books_ISBN;
+  END IF;
+END //
+DELIMITER ;
+
+DROP TRIGGER IF EXISTS trg_sales_items_after_insert;
+DELIMITER //
+CREATE TRIGGER trg_sales_items_after_insert
+AFTER INSERT ON SALES_ITEMS
+FOR EACH ROW
+BEGIN
+  DECLARE v_stock INT;
+  DECLARE v_threshold INT;
+  DECLARE v_pub_id INT;
+  DECLARE v_user_id INT;
+  DECLARE v_open_orders INT;
+
+  UPDATE Books
+  SET StockQuantity = StockQuantity - NEW.Quantity
+  WHERE ISBN = NEW.ISBN;
+
+  SELECT StockQuantity, Threshold, PublisherID
+  INTO v_stock, v_threshold, v_pub_id
+  FROM Books
+  WHERE ISBN = NEW.ISBN;
+
+  IF v_stock < v_threshold THEN
+    SELECT UserID INTO v_user_id
+    FROM SALES
+    WHERE SaleID = NEW.SaleID;
+
+    SELECT COUNT(*) INTO v_open_orders
+    FROM ORDERS
+    WHERE Books_ISBN = NEW.ISBN
+      AND state = _binary '0';
+
+    IF v_open_orders = 0 THEN
+      INSERT INTO ORDERS (UserID, Books_ISBN, PublisherID, Quantity, state)
+      VALUES (v_user_id, NEW.ISBN, v_pub_id, 10, _binary '0');
+    END IF;
+  END IF;
+END //
+DELIMITER ;
+
+DROP TRIGGER IF EXISTS trg_sales_items_before_insert;
+DELIMITER //
+CREATE TRIGGER trg_sales_items_before_insert
+BEFORE INSERT ON SALES_ITEMS
+FOR EACH ROW
+BEGIN
+  DECLARE v_stock INT;
+
+  IF NEW.Quantity <= 0 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Quantity must be greater than zero';
+  END IF;
+
+  SELECT StockQuantity
+    INTO v_stock
+    FROM Books
+   WHERE ISBN = NEW.ISBN;
+
+  IF v_stock IS NULL THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Book ISBN does not exist';
+  ELSEIF v_stock < NEW.Quantity THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Insufficient stock for sale';
+  END IF;
+END //
+DELIMITER ;
 
 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
