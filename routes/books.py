@@ -104,8 +104,8 @@ def modify_book(isbn):
 
     if title is not None:
         title = title.strip()
-    if not title:
-        return jsonify({"error": "Title cannot be empty"}), 400
+        if not title:
+            return jsonify({"error": "Title cannot be empty"}), 400
 
     try:
         if publisher_id is not None:
@@ -150,8 +150,8 @@ def modify_book(isbn):
     if publisher_id is not None:
         publisher = db.query_one("SELECT PublisherID FROM PUBLISHER WHERE PublisherID = %s",(publisher_id,))
 
-    if publisher is None:
-        return jsonify({"error": "Publisher not found"}), 404
+        if publisher is None:
+            return jsonify({"error": "Publisher not found"}), 404
 
     if all(value is None for value in [title, publisher_id, publication_year,selling_price, category, stock, threshold]):
         return jsonify({"error": "No fields provided for update"}), 400
