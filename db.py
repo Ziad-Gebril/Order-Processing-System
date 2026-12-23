@@ -188,16 +188,16 @@ def tx():
         _release_connection(conn, broken=broken)
 
 
-def next_id(cursor, table, column):
-    """Allocate the next integer primary key safely inside the current transaction.
+# def next_id(cursor, table, column):
+#     """Allocate the next integer primary key safely inside the current transaction.
 
-    Designed for tables without AUTO_INCREMENT, so the current highest key is read with
-    FOR UPDATE and incremented inside the transaction to prevent concurrent transactions
-    taking the same ID.
-    """
-    cursor.execute(
-        f"SELECT `{column}` AS current_id FROM `{table}` "
-        f"ORDER BY `{column}` DESC LIMIT 1 FOR UPDATE"
-    )
-    row = cursor.fetchone()
-    return (int(row["current_id"]) + 1) if row else 1
+#     Designed for tables without AUTO_INCREMENT, so the current highest key is read with
+#     FOR UPDATE and incremented inside the transaction to prevent concurrent transactions
+#     taking the same ID.
+#     """
+#     cursor.execute(
+#         f"SELECT `{column}` AS current_id FROM `{table}` "
+#         f"ORDER BY `{column}` DESC LIMIT 1 FOR UPDATE"
+#     )
+#     row = cursor.fetchone()
+#     return (int(row["current_id"]) + 1) if row else 1

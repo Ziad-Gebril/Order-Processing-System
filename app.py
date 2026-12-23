@@ -17,17 +17,18 @@ def create_app(config_object=None):
 
     db.init_app(app)
 
-    # to be implemented by person 2:
-    # from routes.auth import auth_bp
-    # from routes.cart import cart_bp
-    # from routes.catalog import catalog_bp
-    # from routes.checkout import checkout_bp
-    # from routes.orders import orders_bp
-    # app.register_blueprint(auth_bp)
-    # app.register_blueprint(catalog_bp)
-    # app.register_blueprint(cart_bp)
-    # app.register_blueprint(checkout_bp)
-    # app.register_blueprint(orders_bp)
+    # implemented by person 2:
+    from routes.auth import auth_bp
+    from routes.cart import cart_bp
+    from routes.catalog import catalog_bp
+    from routes.checkout import checkout_bp
+    from routes.orders import orders_bp
+
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(catalog_bp)
+    app.register_blueprint(cart_bp)
+    app.register_blueprint(checkout_bp)
+    app.register_blueprint(orders_bp)
 
     from routes.books import books_bp
     app.register_blueprint(books_bp)

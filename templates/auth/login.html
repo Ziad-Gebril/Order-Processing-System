@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<section class="auth-card card">
+  <h1>Login</h1>
+  <p class="muted">Only registered users can log in. Enter your username and password below.</p>
+  <form method="post" action="{{ url_for('auth.login') }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label>
+      Username
+      <input type="text" name="username" value="{{ username }}" required autofocus>
+    </label>
+    <label>
+      Password
+      <input type="password" name="password" required>
+    </label>
+    <button class="btn btn-block" type="submit">Login</button>
+  </form>
+  <p class="auth-switch">New here? <a href="{{ url_for('auth.signup') }}">Create a customer account</a>.</p>
+</section>
+{% endblock %}
