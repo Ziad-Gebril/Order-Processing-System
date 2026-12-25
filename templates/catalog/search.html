@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Search Books{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <h1>Search Books</h1>
+  <p>Search by ISBN, title, category, author, publisher or publication year. Availability is shown for every result.</p>
+</section>
+
+<form class="card search-form" method="get" action="{{ url_for('catalog.search') }}">
+  <div class="form-grid">
+    <label>
+      ISBN
+      <input type="text" name="isbn" value="{{ filters.isbn }}" placeholder="e.g. 1000000001">
+    </label>
+    <label>
+      Title
+      <input type="text" name="title" value="{{ filters.title }}" placeholder="e.g. Sapiens">
+    </label>
+    <label>
+      Category
+      <select name="category">
+        <option value="">All categories</option>
+        {% for category in categories %}
+          <option value="{{ category }}" {% if filters.category == category %}selected{% endif %}>{{ category }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      Author
+      <input type="text" name="author" value="{{ filters.author }}" placeholder="e.g. George Orwell">
+    </label>
+    <label>
+      Publisher
+      <input type="text" name="publisher" value="{{ filters.publisher }}" placeholder="e.g. Cairo Publishing House">
+    </label>
+    <label>
+      Publication Year
+      <input type="text" name="year" value="{{ filters.year }}" placeholder="e.g. 2022">
+    </label>
+  </div>
+  <div class="form-actions">
+    <button class="btn" type="submit">Search</button>
+    <a class="btn btn-secondary" href="{{ url_for('catalog.search') }}">Clear</a>
+  </div>
+</form>
+
+<section class="results-section">
+  <h2>{{ books|length }} book(s) found</h2>
+  {% if books %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ISBN</th>
+          <th>Title</th>
+          <th>Author(s)</th>
+          <th>Publisher</th>
+          <th>Year</th>
+          <th>Category</th>
+          <th>Price</th>
+          <th>Availability</th>
+          {% if current_user.user_id and current_user.role == '0' %}<th>Action</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for book in books %}
+        <tr>
+          <td>{{ book.ISBN }}</td>
+          <td><strong>{{ book.TITLE }}</strong></td>
+          <td>{{ book.Authors or '—' }}</td>
+          <td>{{ book.PublisherName }}</td>
+          <td>{{ book.Publication_Year or '—' }}</td>
+          <td><span class="badge">{{ book.Category }}</span></td>
+          <td>{{ "%.2f"|format(book.Selling_Price) }}</td>
+          <td>
+            {% if book.StockQuantity > 0 %}
+              <span class="status status-available">In stock ({{ book.StockQuantity }})</span>
+            {% else %}
+              <span class="status status-out">Out of stock</span>
+            {% endif %}
+          </td>
+          {% if current_user.user_id and current_user.role == '0' %}
+          <td>
+            <form class="add-cart-form" method="post" action="{{ url_for('cart.add_to_cart') }}">
+              <input type="hidden" name="isbn" value="{{ book.ISBN }}">
+              <input type="hidden" name="next" value="{{ request.full_path }}">
+              <input class="qty-input" type="number" name="quantity" value="1" min="1" max="{{ book.StockQuantity }}" aria-label="Quantity for {{ book.TITLE }}">
+              <button class="btn btn-small" type="submit" {% if book.StockQuantity <= 0 %}disabled{% endif %}>Add to Cart</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state">No books match your search criteria.</div>
+  {% endif %}
+  {% if not current_user.user_id %}
+    <p class="hint"><a href="{{ url_for('auth.login') }}">Log in</a> as a customer to add books to your cart.</p>
+  {% endif %}
+</section>
+{% endblock %}

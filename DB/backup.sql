@@ -103,7 +103,7 @@ CREATE TABLE `Books` (
 
 LOCK TABLES `Books` WRITE;
 /*!40000 ALTER TABLE `Books` DISABLE KEYS */;
-INSERT INTO `Books` VALUES (1000000001,'Introduction to Physics',1,2022,250.00,'Science',20,5),(1000000002,'The Art of Drawing',2,2021,180.00,'Art',15,4),(1000000003,'1984',3,1949,220.00,'History',30,8),(1000000004,'A Brief History of Time',1,1988,300.00,'Science',12,3),(1000000005,'Palace of Desire',2,1957,150.00,'Art',8,2),(1000000006,'Sapiens',3,2011,350.00,'History',25,5),(1000000007,'World Geography',1,2020,200.00,'Geography',18,4),(1000000008,'Understanding Religion',2,2019,175.00,'Religion',10,3);
+INSERT INTO `Books` VALUES (1000000001,'Introduction to Physics',1,2022,250.00,'Science',19,5),(1000000002,'The Art of Drawing',2,2021,180.00,'Art',15,4),(1000000003,'1984',3,1949,220.00,'History',26,8),(1000000004,'A Brief History of Time',1,1988,300.00,'Science',11,3),(1000000005,'Palace of Desire',2,1957,150.00,'Art',7,2),(1000000006,'Sapiens',3,2011,350.00,'History',25,5),(1000000007,'World Geography',1,2020,200.00,'Geography',15,4),(1000000008,'Understanding Religion',2,2019,175.00,'Religion',6,3);
 /*!40000 ALTER TABLE `Books` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -115,9 +115,9 @@ DROP TABLE IF EXISTS `CART`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `CART` (
-  `CARTID` int NOT NULL,
+  `CARTID` int NOT NULL AUTO_INCREMENT,
   PRIMARY KEY (`CARTID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -126,7 +126,7 @@ CREATE TABLE `CART` (
 
 LOCK TABLES `CART` WRITE;
 /*!40000 ALTER TABLE `CART` DISABLE KEYS */;
-INSERT INTO `CART` VALUES (1),(2),(3),(4);
+INSERT INTO `CART` VALUES (1),(2),(3),(4),(5);
 /*!40000 ALTER TABLE `CART` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -138,14 +138,15 @@ DROP TABLE IF EXISTS `CREDENTIALS`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `CREDENTIALS` (
-  `CID` int NOT NULL,
+  `CID` int NOT NULL AUTO_INCREMENT,
   `UserID` int NOT NULL,
-  `UserName` varchar(100) NOT NULL,
+  `UserName` varchar(100) NOT NULL UNIQUE,
   `HashedPassword` varchar(255) NOT NULL COMMENT 'HASHED',
   PRIMARY KEY (`CID`),
+  UNIQUE KEY  (`UserName`),
   KEY `FK_USER_TO_CREDENTIALS` (`UserID`),
   CONSTRAINT `FK_USER_TO_CREDENTIALS` FOREIGN KEY (`UserID`) REFERENCES `USER` (`UserID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -154,7 +155,7 @@ CREATE TABLE `CREDENTIALS` (
 
 LOCK TABLES `CREDENTIALS` WRITE;
 /*!40000 ALTER TABLE `CREDENTIALS` DISABLE KEYS */;
-INSERT INTO `CREDENTIALS` VALUES (1,1,'admin','dummy_hash_admin'),(2,2,'omar','dummy_hash_omar'),(3,3,'sara','dummy_hash_sara'),(4,4,'youssef','dummy_hash_youssef');
+INSERT INTO `CREDENTIALS` VALUES (1,1,'admin','dummy_hash_admin'),(2,2,'omar','dummy_hash_omar'),(3,3,'sara','dummy_hash_sara'),(4,4,'youssef','dummy_hash_youssef'),(5,7,'abdelaziz','scrypt:32768:8:1$WbJoQSUHO5Z92gHV$34c9845ecd644a182eb2b36a202aa198f46480215fde2cb42de0d95fe4cd26d55c83344dfe900c67721325d65e6876597dd159478c22514d75581f59a804ccff');
 /*!40000 ALTER TABLE `CREDENTIALS` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -170,7 +171,7 @@ CREATE TABLE `CREDIT CARDS` (
   `UserID` int NOT NULL,
   `ExpiryDate` varchar(5) NOT NULL COMMENT 'formatted as MM/YY',
   `CardHolderName` varchar(150) NOT NULL,
-  `Last4Dig` int NOT NULL,
+  `Last4Dig` varchar(4) NOT NULL,
   PRIMARY KEY (`HashedCNUM`),
   KEY `FK_USER_TO_CREDIT CARDS` (`UserID`),
   CONSTRAINT `FK_USER_TO_CREDIT CARDS` FOREIGN KEY (`UserID`) REFERENCES `USER` (`UserID`)
@@ -183,6 +184,7 @@ CREATE TABLE `CREDIT CARDS` (
 
 LOCK TABLES `CREDIT CARDS` WRITE;
 /*!40000 ALTER TABLE `CREDIT CARDS` DISABLE KEYS */;
+INSERT INTO `CREDIT CARDS` VALUES ('9bbef19476623ca56c17da75fd57734dbf82530686043a6e491c6d71befe8f6e',7,'12/31','abdelaziz','1111'),('dd13cdf9af9dd3baf46ce96aecd7163cabf381ccb21e63f15f0fa10b1c663fa9',7,'11/37','abdelaziz2','1881');
 /*!40000 ALTER TABLE `CREDIT CARDS` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -197,7 +199,6 @@ CREATE TABLE `CartItems` (
   `CARTID` int NOT NULL,
   `ISBN` int NOT NULL,
   `Quantity` int NOT NULL DEFAULT '0',
-  `Price` decimal(10,2) NOT NULL,
   PRIMARY KEY (`CARTID`,`ISBN`),
   KEY `FK_Books_TO_CartItems` (`ISBN`),
   CONSTRAINT `FK_Books_TO_CartItems` FOREIGN KEY (`ISBN`) REFERENCES `Books` (`ISBN`),
@@ -211,7 +212,7 @@ CREATE TABLE `CartItems` (
 
 LOCK TABLES `CartItems` WRITE;
 /*!40000 ALTER TABLE `CartItems` DISABLE KEYS */;
-INSERT INTO `CartItems` VALUES (2,1000000003,2,220.00),(2,1000000005,1,150.00),(3,1000000001,1,250.00),(4,1000000006,1,350.00);
+INSERT INTO `CartItems` VALUES (2,1000000003,2),(2,1000000005,1),(3,1000000001,1),(4,1000000006,1);
 /*!40000 ALTER TABLE `CartItems` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -223,7 +224,7 @@ DROP TABLE IF EXISTS `ORDERS`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `ORDERS` (
-  `OrderID` int NOT NULL,
+  `OrderID` int NOT NULL AUTO_INCREMENT,
   `UserID` int NOT NULL,
   `Books_ISBN` int NOT NULL,
   `PublisherID` int NOT NULL,
@@ -237,7 +238,7 @@ CREATE TABLE `ORDERS` (
   CONSTRAINT `FK_Books_TO_ORDERS` FOREIGN KEY (`Books_ISBN`) REFERENCES `Books` (`ISBN`),
   CONSTRAINT `FK_PUBLISHER_TO_ORDERS` FOREIGN KEY (`PublisherID`) REFERENCES `PUBLISHER` (`PublisherID`),
   CONSTRAINT `FK_USER_TO_ORDERS` FOREIGN KEY (`UserID`) REFERENCES `USER` (`UserID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -285,14 +286,14 @@ DROP TABLE IF EXISTS `SALES`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `SALES` (
-  `SaleID` int NOT NULL,
+  `SaleID` int NOT NULL AUTO_INCREMENT,
   `UserID` int NOT NULL,
   `TotalPrice` decimal(10,2) NOT NULL,
   `Date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`SaleID`),
   KEY `FK_USER_TO_SALES` (`UserID`),
   CONSTRAINT `FK_USER_TO_SALES` FOREIGN KEY (`UserID`) REFERENCES `USER` (`UserID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -301,7 +302,7 @@ CREATE TABLE `SALES` (
 
 LOCK TABLES `SALES` WRITE;
 /*!40000 ALTER TABLE `SALES` DISABLE KEYS */;
-INSERT INTO `SALES` VALUES (1,2,470.00,'2026-10-15 12:30:00'),(2,3,350.00,'2026-11-02 15:45:00'),(3,2,300.00,'2026-11-20 10:15:00'),(4,4,400.00,'2026-12-01 18:00:00');
+INSERT INTO `SALES` VALUES (1,2,470.00,'2026-10-15 12:30:00'),(2,3,350.00,'2026-11-02 15:45:00'),(3,2,300.00,'2026-11-20 10:15:00'),(4,4,400.00,'2026-12-01 18:00:00'),(5,7,765.00,'2026-12-18 23:13:09'),(6,7,1145.00,'2026-12-18 23:30:42'),(7,7,970.00,'2026-12-18 23:30:53');
 /*!40000 ALTER TABLE `SALES` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -330,7 +331,7 @@ CREATE TABLE `SALES_ITEMS` (
 
 LOCK TABLES `SALES_ITEMS` WRITE;
 /*!40000 ALTER TABLE `SALES_ITEMS` DISABLE KEYS */;
-INSERT INTO `SALES_ITEMS` VALUES (1,1000000001,1,250.00),(1,1000000002,1,180.00),(2,1000000006,1,350.00),(3,1000000004,1,300.00),(4,1000000007,2,200.00);
+INSERT INTO `SALES_ITEMS` VALUES (1,1000000001,1,250.00),(1,1000000002,1,180.00),(2,1000000006,1,350.00),(3,1000000004,1,300.00),(4,1000000007,2,200.00),(5,1000000003,2,220.00),(5,1000000005,1,150.00),(5,1000000008,1,175.00),(6,1000000003,1,220.00),(6,1000000007,2,200.00),(6,1000000008,3,175.00),(7,1000000001,1,250.00),(7,1000000003,1,220.00),(7,1000000004,1,300.00),(7,1000000007,1,200.00);
 /*!40000 ALTER TABLE `SALES_ITEMS` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -342,7 +343,7 @@ DROP TABLE IF EXISTS `USER`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `USER` (
-  `UserID` int NOT NULL,
+  `UserID` int NOT NULL AUTO_INCREMENT,
   `FName` varchar(50) NOT NULL,
   `MName` varchar(50) DEFAULT NULL,
   `LName` varchar(50) NOT NULL,
@@ -355,7 +356,7 @@ CREATE TABLE `USER` (
   UNIQUE KEY `UQ_USER_CARTID` (`CARTID`),
   CONSTRAINT `FK_CART_TO_USER` FOREIGN KEY (`CARTID`) REFERENCES `CART` (`CARTID`),
   CONSTRAINT `CHK_USER_Phone` CHECK (((`Phone` is null) or regexp_like(`Phone`,_latin1'^\\+20[0-9]{10}$')))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -364,7 +365,7 @@ CREATE TABLE `USER` (
 
 LOCK TABLES `USER` WRITE;
 /*!40000 ALTER TABLE `USER` DISABLE KEYS */;
-INSERT INTO `USER` VALUES (1,'Ziad','Mohamed','Gabriel',_binary '1','+201111111111','admin@test.com','Alexandria',1),(2,'Omar','Ahmed','Ali',_binary '0','+201222222222','omar@test.com','Cairo',2),(3,'Sara','Mohamed','Hassan',_binary '0','+201333333333','sara@test.com','Giza',3),(4,'Youssef',NULL,'Ibrahim',_binary '0','+201444444444','youssef@test.com','Alexandria',4);
+INSERT INTO `USER` VALUES (1,'Ziad','Mohamed','Gabriel',_binary '1','+201111111111','admin@test.com','Alexandria',1),(2,'Omar','Ahmed','Ali',_binary '0','+201222222222','omar@test.com','Cairo',2),(3,'Sara','Mohamed','Hassan',_binary '0','+201333333333','sara@test.com','Giza',3),(4,'Youssef',NULL,'Ibrahim',_binary '0','+201444444444','youssef@test.com','Alexandria',4),(6,'Faris','Mohamed','Zanky',_binary '1','+201111112561','user2@test.com','Alexandria',5);
 /*!40000 ALTER TABLE `USER` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -377,4 +378,89 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-06 21:38:45
+-- Dump completed on 2026-12-18 16:59:13
+
+-- Triggers
+
+DROP TRIGGER IF EXISTS trg_orders_after_update_confirm;
+DELIMITER //
+CREATE TRIGGER trg_orders_after_update_confirm
+AFTER UPDATE ON ORDERS
+FOR EACH ROW
+BEGIN
+  IF OLD.state <> _binary '1' AND NEW.state = _binary '1' THEN
+    UPDATE Books
+    SET StockQuantity = StockQuantity + NEW.Quantity
+    WHERE ISBN = NEW.Books_ISBN;
+  END IF;
+END //
+DELIMITER ;
+
+DROP TRIGGER IF EXISTS trg_sales_items_after_insert;
+DELIMITER //
+CREATE TRIGGER trg_sales_items_after_insert
+AFTER INSERT ON SALES_ITEMS
+FOR EACH ROW
+BEGIN
+  DECLARE v_stock INT;
+  DECLARE v_threshold INT;
+  DECLARE v_pub_id INT;
+  DECLARE v_user_id INT;
+  DECLARE v_open_orders INT;
+
+  UPDATE Books
+  SET StockQuantity = StockQuantity - NEW.Quantity
+  WHERE ISBN = NEW.ISBN;
+
+  SELECT StockQuantity, Threshold, PublisherID
+  INTO v_stock, v_threshold, v_pub_id
+  FROM Books
+  WHERE ISBN = NEW.ISBN;
+
+  IF v_stock < v_threshold THEN
+    SELECT UserID INTO v_user_id
+    FROM SALES
+    WHERE SaleID = NEW.SaleID;
+
+    SELECT COUNT(*) INTO v_open_orders
+    FROM ORDERS
+    WHERE Books_ISBN = NEW.ISBN
+      AND state = _binary '0';
+
+    IF v_open_orders = 0 THEN
+      INSERT INTO ORDERS (UserID, Books_ISBN, PublisherID, Quantity, state)
+      VALUES (v_user_id, NEW.ISBN, v_pub_id, 10, _binary '0');
+    END IF;
+  END IF;
+END //
+DELIMITER ;
+
+DROP TRIGGER IF EXISTS trg_sales_items_before_insert;
+DELIMITER //
+CREATE TRIGGER trg_sales_items_before_insert
+BEFORE INSERT ON SALES_ITEMS
+FOR EACH ROW
+BEGIN
+  DECLARE v_stock INT;
+
+  IF NEW.Quantity <= 0 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Quantity must be greater than zero';
+  END IF;
+
+  SELECT StockQuantity
+    INTO v_stock
+    FROM Books
+   WHERE ISBN = NEW.ISBN;
+
+  IF v_stock IS NULL THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Book ISBN does not exist';
+  ELSEIF v_stock < NEW.Quantity THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'Insufficient stock for sale';
+  END IF;
+END //
+DELIMITER ;
+
+SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;

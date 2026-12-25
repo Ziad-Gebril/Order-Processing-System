@@ -183,6 +183,7 @@ VALUES
 (4, 1000000006, 1, 350.00);
 
 
+
 -- =========================================
 -- 11. PUBLISHER REPLENISHMENT ORDERS
 -- (state: '0' = Pending, '1' = Confirmed)

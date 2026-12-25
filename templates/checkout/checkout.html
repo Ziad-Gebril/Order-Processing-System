@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Checkout{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <h1>Checkout</h1>
+  <p>Confirm your cart and pay with a valid credit card to complete your order.</p>
+</section>
+
+<div class="checkout-layout">
+  <div class="card">
+    <h2>Order Summary</h2>
+    {% if items %}
+    <table class="data-table compact">
+      <thead>
+        <tr>
+          <th>Book</th>
+          <th>Qty</th>
+          <th>Unit Price</th>
+          <th>Line Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in items %}
+        <tr>
+          <td>{{ item.TITLE }}<br><span class="muted small">ISBN {{ item.ISBN }}</span></td>
+          <td>{{ item.Quantity }}</td>
+          <td>{{ "%.2f"|format(item.Price) }}</td>
+          <td>{{ "%.2f"|format(item.LineTotal) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="3" class="total-label">Total</td>
+          <td class="total-value">{{ "%.2f"|format(total) }}</td>
+        </tr>
+      </tfoot>
+    </table>
+    {% else %}
+    <p class="empty-state">Your cart is empty. <a href="{{ url_for('catalog.search') }}">Browse books</a>.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Payment Details</h2>
+    {% if items %}
+    <form method="post" action="{{ url_for('checkout.checkout') }}" autocomplete="off">
+
+      {% if saved_cards %}
+      <fieldset class="card-options">
+        <legend>Pay with</legend>
+        {% for card in saved_cards %}
+        <label class="card-option{% if card.Expired %} is-disabled{% endif %}">
+          <input type="radio" name="saved_card_hash" value="{{ card.HashedCNUM }}" {% if card.Expired %} disabled{%
+            endif %}{% if loop.first and not card.Expired and not form.get('cardholder_name') %} checked{% endif %}>
+          <span class="card-option-body">
+            <span class="card-option-title">&bull;&bull;&bull;&bull; {{ card.Last4Dig }}
+              {% if card.Expired %}<span class="badge badge-expired">Expired</span>{% endif %}
+            </span>
+            <span class="card-option-meta">{{ card.CardHolderName }} &middot; Expires {{ card.ExpiryDate }}</span>
+          </span>
+        </label>
+        {% endfor %}
+        <label class="card-option">
+          <input type="radio" name="saved_card_hash" value="">
+          <span class="card-option-body">
+            <span class="card-option-title">Use a new card</span>
+            <span class="card-option-meta">Enter card details below</span>
+          </span>
+        </label>
+      </fieldset>
+      {% endif %}
+
+      <div id="new-card-fields">
+        <label>
+          Card Holder Name
+          <input type="text" name="cardholder_name" value="{{ form.get('cardholder_name', '') }}" required>
+        </label>
+        <label>
+          Credit Card Number
+          <input type="text" name="card_number" inputmode="numeric" placeholder="1234 5678 9012 3456" maxlength="23"
+            required>
+        </label>
+        <label>
+          Expiry Date (MM/YY)
+          <input type="text" name="expiry_date" value="{{ form.get('expiry_date', '') }}" placeholder="MM/YY"
+            maxlength="5" required>
+        </label>
+        <p class="hint">The card number is checked with the Luhn algorithm and the expiry date must be current or in the
+          future. Only a hash and the last four digits are stored.</p>
+      </div>
+      <button class="btn btn-block" type="submit">Complete Checkout</button>
+    </form>
+    {% else %}
+    <p class="muted">Add items to your cart to enable checkout.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if saved_cards %}
+<script>
+  (function () {
+    var box = document.getElementById("new-card-fields");
+    var radios = document.querySelectorAll('input[name="saved_card_hash"]');
+    var inputs = box.querySelectorAll("input");
+    function sync() {
+      var checked = document.querySelector('input[name="saved_card_hash"]:checked');
+      var useSaved = checked && checked.value !== "";
+      box.hidden = useSaved;
+      inputs.forEach(function (i) { i.required = !useSaved; i.disabled = useSaved; });
+      document.querySelectorAll(".card-option").forEach(function (l) {
+        var r = l.querySelector("input");
+        l.classList.toggle("is-selected", r.checked);
+      });
+    }
+    radios.forEach(function (r) { r.addEventListener("change", sync); });
+    sync();
+  })();
+</script>
+{% endif %}
+{% endblock %}
