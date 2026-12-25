@@ -63,6 +63,9 @@ def create_app(config_object=None):
         return render_template("error.html", code=500, title="Server error",
                                message="An unexpected error occurred. Please check that the database is running and try again."), 500
 
+    @app.route("/reports")
+    def reports_page():
+        return render_template("reports.html")
     return app
 
 
@@ -71,3 +74,4 @@ app = create_app()
 
 if __name__ == "__main__":
     app.run(debug=True)
+
