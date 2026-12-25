@@ -19,6 +19,11 @@ downClean:
 
 rebuildClean: downClean
 	docker compose build --no-cache
+	docker compose up -d --build db
+	docker compose ps
+
+rebuildCleanApp: downClean
+	docker compose build --no-cache
 	docker compose up -d
 	docker compose ps
 
