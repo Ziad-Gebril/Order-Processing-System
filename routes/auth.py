@@ -1,6 +1,7 @@
 """Authentication and customer profile routes: signup, login, logout, edit personal info."""
 
 import re
+import traceback
 
 import pymysql
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
@@ -100,8 +101,12 @@ def signup():
                 flash(str(exc), "error")
             except pymysql.err.IntegrityError:
                 flash("Could not create the account because some information is invalid or duplicated.", "error")
-            except pymysql.MySQLError:
+            except pymysql.MySQLError as e:
                 flash("Could not create the account. Please check that every field is valid and not too long.", "error")
+                print("Exception class:", type(e).__name__)
+                print("Args:", e.args)
+                if len(e.args) >= 2:
+                    print(f"MySQL error {e.args[0]}: {e.args[1]}")
             else:
                 flash("Account created successfully. Please log in.", "success")
                 return redirect(url_for("auth.login"))

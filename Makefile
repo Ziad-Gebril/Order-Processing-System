@@ -11,6 +11,10 @@ down:
 downClean:
 	docker compose down -v
 
+rebuildClean: downClean
+	docker compose build --no-cache
+	docker compose up -d
+	docker compose ps
 
 backup:
 	docker exec DBCont mysqldump -uroot -proot --databases Order_Processing_system > DB/backup.sql

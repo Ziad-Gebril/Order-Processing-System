@@ -71,7 +71,11 @@ def create_app(config_object=None):
 
 app = create_app()
 
-
 if __name__ == "__main__":
     app.run(debug=True)
+
+    
+    with db.tx() as cursor:
+        cursor.execute("USE `Order_Processing_system`")
+
 
