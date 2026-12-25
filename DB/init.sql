@@ -185,43 +185,43 @@ END //
 DELIMITER ;
 
 DROP TRIGGER IF EXISTS trg_sales_items_after_insert;
-DELIMITER //
-CREATE TRIGGER trg_sales_items_after_insert
-AFTER INSERT ON SALES_ITEMS
-FOR EACH ROW
-BEGIN
-  DECLARE v_stock INT;
-  DECLARE v_threshold INT;
-  DECLARE v_pub_id INT;
-  DECLARE v_user_id INT;
-  DECLARE v_open_orders INT;
+-- DELIMITER //
+-- CREATE TRIGGER trg_sales_items_after_insert
+-- AFTER INSERT ON SALES_ITEMS
+-- FOR EACH ROW
+-- BEGIN
+--   DECLARE v_stock INT;
+--   DECLARE v_threshold INT;
+--   DECLARE v_pub_id INT;
+--   DECLARE v_user_id INT;
+--   DECLARE v_open_orders INT;
 
-  UPDATE Books
-  SET StockQuantity = StockQuantity - NEW.Quantity
-  WHERE ISBN = NEW.ISBN;
+--   UPDATE Books
+--   SET StockQuantity = StockQuantity - NEW.Quantity
+--   WHERE ISBN = NEW.ISBN;
 
-  SELECT StockQuantity, Threshold, PublisherID
-  INTO v_stock, v_threshold, v_pub_id
-  FROM Books
-  WHERE ISBN = NEW.ISBN;
+--   SELECT StockQuantity, Threshold, PublisherID
+--   INTO v_stock, v_threshold, v_pub_id
+--   FROM Books
+--   WHERE ISBN = NEW.ISBN;
 
-  IF v_stock < v_threshold THEN
-    SELECT UserID INTO v_user_id
-    FROM SALES
-    WHERE SaleID = NEW.SaleID;
+--   IF v_stock < v_threshold THEN
+--     SELECT UserID INTO v_user_id
+--     FROM SALES
+--     WHERE SaleID = NEW.SaleID;
 
-    SELECT COUNT(*) INTO v_open_orders
-    FROM ORDERS
-    WHERE Books_ISBN = NEW.ISBN
-      AND state = _binary '0';
+--     SELECT COUNT(*) INTO v_open_orders
+--     FROM ORDERS
+--     WHERE Books_ISBN = NEW.ISBN
+--       AND state = _binary '0';
 
-    IF v_open_orders = 0 THEN
-      INSERT INTO ORDERS (UserID, Books_ISBN, PublisherID, Quantity, state)
-      VALUES (v_user_id, NEW.ISBN, v_pub_id, 10, _binary '0');
-    END IF;
-  END IF;
-END //
-DELIMITER ;
+--     IF v_open_orders = 0 THEN
+--       INSERT INTO ORDERS (UserID, Books_ISBN, PublisherID, Quantity, state)
+--       VALUES (v_user_id, NEW.ISBN, v_pub_id, 10, _binary '0');
+--     END IF;
+--   END IF;
+-- END //
+-- DELIMITER ;
 
 DROP TRIGGER IF EXISTS trg_sales_items_before_insert;
 DELIMITER //
