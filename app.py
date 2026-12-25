@@ -68,6 +68,16 @@ def create_app(config_object=None):
 
     @app.route("/reports")
     def reports_page():
+        if "user_id" not in session:
+            flash("Please log in as an administrator to view reports.", "error")
+            return redirect(url_for("auth.login"))
+        if session.get("role") != "1":
+            return render_template(
+                "error.html",
+                code=403,
+                title="Forbidden",
+                message="You do not have permission to access this page."
+            ), 403
         return render_template("reports.html")
     return app
 
