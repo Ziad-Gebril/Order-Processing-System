@@ -251,27 +251,6 @@ LOCK TABLES `ORDERS` WRITE;
 INSERT INTO `ORDERS` VALUES (1,1,1000000001,1,10,'2026-11-10 09:00:00',_binary '0'),(2,1,1000000004,1,15,'2026-11-15 11:00:00',_binary '1'),(3,1,1000000005,2,10,'2026-12-01 14:00:00',_binary '0'),(4,7,1000000008,2,10,'2026-12-25 23:08:51',_binary '0');
 /*!40000 ALTER TABLE `ORDERS` ENABLE KEYS */;
 UNLOCK TABLES;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = latin1 */ ;
-/*!50003 SET character_set_results = latin1 */ ;
-/*!50003 SET collation_connection  = latin1_swedish_ci */ ;
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
-DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_orders_after_update_confirm` AFTER UPDATE ON `ORDERS` FOR EACH ROW BEGIN
-  IF OLD.state <> _binary '1' AND NEW.state = _binary '1' THEN
-    UPDATE Books
-    SET StockQuantity = StockQuantity + NEW.Quantity
-    WHERE ISBN = NEW.Books_ISBN;
-  END IF;
-END */;;
-DELIMITER ;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;
-/*!50003 SET character_set_results = @saved_cs_results */ ;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;
 
 --
 -- Table structure for table `PUBLISHER`
@@ -356,87 +335,6 @@ LOCK TABLES `SALES_ITEMS` WRITE;
 INSERT INTO `SALES_ITEMS` VALUES (1,1000000001,1,250.00),(1,1000000002,1,180.00),(2,1000000006,1,350.00),(3,1000000004,1,300.00),(4,1000000007,2,200.00),(5,1000000003,2,220.00),(5,1000000005,1,150.00),(5,1000000008,1,175.00),(6,1000000003,1,220.00),(6,1000000007,2,200.00),(6,1000000008,3,175.00),(7,1000000001,1,250.00),(7,1000000003,1,220.00),(7,1000000004,1,300.00),(7,1000000007,1,200.00),(8,1000000005,3,150.00),(8,1000000008,5,175.00),(9,1000000003,3,220.00),(10,1000000001,1,250.00),(10,1000000004,1,300.00);
 /*!40000 ALTER TABLE `SALES_ITEMS` ENABLE KEYS */;
 UNLOCK TABLES;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = latin1 */ ;
-/*!50003 SET character_set_results = latin1 */ ;
-/*!50003 SET collation_connection  = latin1_swedish_ci */ ;
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
-DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_sales_items_before_insert` BEFORE INSERT ON `SALES_ITEMS` FOR EACH ROW BEGIN
-  DECLARE v_stock INT;
-
-  IF NEW.Quantity <= 0 THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'Quantity must be greater than zero';
-  END IF;
-
-  SELECT StockQuantity
-    INTO v_stock
-    FROM Books
-   WHERE ISBN = NEW.ISBN;
-
-  IF v_stock IS NULL THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'Book ISBN does not exist';
-  ELSEIF v_stock < NEW.Quantity THEN
-    SIGNAL SQLSTATE '45000'
-      SET MESSAGE_TEXT = 'Insufficient stock for sale';
-  END IF;
-END */;;
-DELIMITER ;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;
-/*!50003 SET character_set_results = @saved_cs_results */ ;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = latin1 */ ;
-/*!50003 SET character_set_results = latin1 */ ;
-/*!50003 SET collation_connection  = latin1_swedish_ci */ ;
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
-DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_sales_items_after_insert` AFTER INSERT ON `SALES_ITEMS` FOR EACH ROW BEGIN
-  DECLARE v_stock INT;
-  DECLARE v_threshold INT;
-  DECLARE v_pub_id INT;
-  DECLARE v_user_id INT;
-  DECLARE v_open_orders INT;
-
-  UPDATE Books
-  SET StockQuantity = StockQuantity - NEW.Quantity
-  WHERE ISBN = NEW.ISBN;
-
-  SELECT StockQuantity, Threshold, PublisherID
-  INTO v_stock, v_threshold, v_pub_id
-  FROM Books
-  WHERE ISBN = NEW.ISBN;
-
-  IF v_stock < v_threshold THEN
-    SELECT UserID INTO v_user_id
-    FROM SALES
-    WHERE SaleID = NEW.SaleID;
-
-    SELECT COUNT(*) INTO v_open_orders
-    FROM ORDERS
-    WHERE Books_ISBN = NEW.ISBN
-      AND state = _binary '0';
-
-    IF v_open_orders = 0 THEN
-      INSERT INTO ORDERS (UserID, Books_ISBN, PublisherID, Quantity, state)
-      VALUES (v_user_id, NEW.ISBN, v_pub_id, 10, _binary '0');
-    END IF;
-  END IF;
-END */;;
-DELIMITER ;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;
-/*!50003 SET character_set_results = @saved_cs_results */ ;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;
 
 --
 -- Table structure for table `USER`
@@ -471,6 +369,29 @@ LOCK TABLES `USER` WRITE;
 INSERT INTO `USER` VALUES (1,'Ziad','Mohamed','Gabriel',_binary '1','+201111111111','admin@test.com','Alexandria',1),(2,'Omar','Ahmed','Ali',_binary '0','+201222222222','omar@test.com','Cairo',2),(3,'Sara','Mohamed','Hassan',_binary '0','+201333333333','sara@test.com','Giza',3),(4,'Youssef',NULL,'Ibrahim',_binary '0','+201444444444','youssef@test.com','Alexandria',4),(6,'Faris','Mohamed','Zanky',_binary '1','+201111112561','user2@test.com','Alexandria',5),(7,'Abdelaziz','test2','Galal',_binary '0','+201148266467','abdelaziz.islam.galal@gmail.com','.',6),(8,'test2','test2','test2',_binary '0','+200000000000','test@test.com','/',7);
 /*!40000 ALTER TABLE `USER` ENABLE KEYS */;
 UNLOCK TABLES;
+
+--
+-- Triggers (kept in sync with DB/init.sql)
+--
+
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_books_stock_nonnegative` BEFORE UPDATE ON `Books` FOR EACH ROW BEGIN
+  IF NEW.StockQuantity < 0 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'StockQuantity cannot be negative';
+  END IF;
+END */;;
+DELIMITER ;
+
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_orders_after_update_confirm` AFTER UPDATE ON `ORDERS` FOR EACH ROW BEGIN
+  IF OLD.state <> _binary '1' AND NEW.state = _binary '1' THEN
+    UPDATE Books
+    SET StockQuantity = StockQuantity + NEW.Quantity
+    WHERE ISBN = NEW.Books_ISBN;
+  END IF;
+END */;;
+DELIMITER ;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
