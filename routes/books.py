@@ -319,3 +319,147 @@ def search_books():
     books = db.query_all(sql, tuple(values))
 
     return jsonify({"count": len(books),"books": books}), 200
+
+# -------------------- Admin HTML page --------------------
+
+from flask import flash, redirect, render_template, url_for
+
+
+@books_bp.route("/manage", methods=["GET", "POST"])
+def manage_books():
+    """Simple HTML interface for the admin book-management tasks."""
+    if session.get("role") not in ("1", b"1", 1):
+        return render_template("error.html", code=403, title="Forbidden",
+                               message="Admin access is required."), 403
+
+    if request.method == "POST":
+        action = request.form.get("action", "")
+
+        if action == "add":
+            try:
+                isbn = int(request.form.get("isbn", ""))
+                publisher_id = int(request.form.get("publisher_id", ""))
+                year_text = request.form.get("publication_year", "").strip()
+                year = int(year_text) if year_text else None
+                price = float(request.form.get("price", ""))
+                stock = int(request.form.get("stock", "0"))
+                threshold = int(request.form.get("threshold", "0"))
+            except (ValueError, TypeError):
+                flash("Please enter valid numeric values.", "error")
+                return redirect(url_for("books.manage_books"))
+
+            title = request.form.get("title", "").strip()
+            category = request.form.get("category", "")
+            if isbn <= 0 or publisher_id <= 0 or not title:
+                flash("ISBN, title and publisher are required and must be valid.", "error")
+            elif price <= 0 or stock < 0 or threshold < 0:
+                flash("Price must be positive; stock and threshold cannot be negative.", "error")
+            elif year is not None and not (1901 <= year <= 2155):
+                flash("Publication year must be between 1901 and 2155.", "error")
+            elif category not in ("Science", "Art", "Religion", "History", "Geography"):
+                flash("Please select a valid category.", "error")
+            elif not db.query_one("SELECT PublisherID FROM PUBLISHER WHERE PublisherID = %s", (publisher_id,)):
+                flash("Publisher not found.", "error")
+            elif db.query_one("SELECT ISBN FROM Books WHERE ISBN = %s", (isbn,)):
+                flash("A book with this ISBN already exists.", "error")
+            else:
+                db.execute(
+                    """INSERT INTO Books
+                       (ISBN, TITLE, PublisherID, Publication_Year, Selling_Price,
+                        Category, StockQuantity, Threshold)
+                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
+                    (isbn, title, publisher_id, year, price, category, stock, threshold),
+                )
+                flash("Book added successfully.", "success")
+            return redirect(url_for("books.manage_books"))
+
+        if action == "modify":
+            try:
+                isbn = int(request.form.get("isbn", ""))
+                publisher_id = int(request.form.get("publisher_id", ""))
+                year_text = request.form.get("publication_year", "").strip()
+                year = int(year_text) if year_text else None
+                price = float(request.form.get("price", ""))
+                stock = int(request.form.get("stock", ""))
+                threshold = int(request.form.get("threshold", ""))
+            except (ValueError, TypeError):
+                flash("Please enter valid numeric values.", "error")
+                return redirect(url_for("books.manage_books"))
+
+            title = request.form.get("title", "").strip()
+            category = request.form.get("category", "")
+            if not db.query_one("SELECT ISBN FROM Books WHERE ISBN = %s", (isbn,)):
+                flash("Book not found.", "error")
+            elif not title or price <= 0 or stock < 0 or threshold < 0:
+                flash("Enter a title, positive price, and non-negative stock and threshold.", "error")
+            elif year is not None and not (1901 <= year <= 2155):
+                flash("Publication year must be between 1901 and 2155.", "error")
+            elif category not in ("Science", "Art", "Religion", "History", "Geography"):
+                flash("Please select a valid category.", "error")
+            elif not db.query_one("SELECT PublisherID FROM PUBLISHER WHERE PublisherID = %s", (publisher_id,)):
+                flash("Publisher not found.", "error")
+            else:
+                db.execute(
+                    """UPDATE Books SET TITLE=%s, PublisherID=%s, Publication_Year=%s,
+                       Selling_Price=%s, Category=%s, StockQuantity=%s, Threshold=%s
+                       WHERE ISBN=%s""",
+                    (title, publisher_id, year, price, category, stock, threshold, isbn),
+                )
+                flash("Book updated successfully.", "success")
+            return redirect(url_for("books.manage_books"))
+
+        if action == "confirm":
+            try:
+                order_id = int(request.form.get("order_id", ""))
+            except ValueError:
+                flash("Invalid order number.", "error")
+                return redirect(url_for("books.manage_books"))
+
+            order = db.query_one(
+                "SELECT OrderID FROM ORDERS WHERE OrderID=%s AND state=_binary '0'",
+                (order_id,),
+            )
+            if not order:
+                flash("Pending order not found. It may already be confirmed.", "error")
+            else:
+                _, changed = db.execute(
+                    "UPDATE ORDERS SET state=_binary '1' WHERE OrderID=%s AND state=_binary '0'",
+                    (order_id,),
+                )
+                flash("Order confirmed successfully." if changed else "Order was already confirmed.",
+                      "success" if changed else "error")
+            return redirect(url_for("books.manage_books"))
+
+    publishers = db.query_all("SELECT PublisherID, Name FROM PUBLISHER ORDER BY Name")
+    books = db.query_all(
+        """SELECT b.ISBN, b.TITLE, b.PublisherID, p.Name AS PublisherName,
+                  b.Publication_Year, b.Selling_Price, b.Category,
+                  b.StockQuantity, b.Threshold
+           FROM Books b JOIN PUBLISHER p ON p.PublisherID=b.PublisherID
+           ORDER BY b.TITLE"""
+    )
+    pending_orders = db.query_all(
+        """SELECT o.OrderID, o.Books_ISBN, b.TITLE, o.Quantity, o.Date,
+                  p.Name AS PublisherName
+           FROM ORDERS o
+           JOIN Books b ON b.ISBN=o.Books_ISBN
+           JOIN PUBLISHER p ON p.PublisherID=o.PublisherID
+           WHERE o.state=_binary '0'
+           ORDER BY o.Date, o.OrderID"""
+    )
+    edit_book = None
+    edit_isbn = request.args.get("edit_isbn", "").strip()
+    if edit_isbn:
+        try:
+            edit_book = db.query_one(
+                """SELECT ISBN, TITLE, PublisherID, Publication_Year, Selling_Price,
+                          Category, StockQuantity, Threshold
+                   FROM Books WHERE ISBN=%s""",
+                (int(edit_isbn),),
+            )
+        except ValueError:
+            flash("Invalid ISBN selected.", "error")
+
+    return render_template("books/manage.html", publishers=publishers,
+                           books=books, pending_orders=pending_orders,
+                           edit_book=edit_book)

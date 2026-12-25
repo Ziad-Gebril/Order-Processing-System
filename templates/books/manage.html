@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Manage Books{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <h1>Book Management</h1>
+  <p>Add books, update existing book information, and confirm replenishment orders.</p>
+</section>
+
+<section class="card">
+  <h2>Add a New Book</h2>
+  <form method="post" action="{{ url_for('books.manage_books') }}">
+    <input type="hidden" name="action" value="add">
+    <div class="form-grid">
+      <label>ISBN<input type="number" name="isbn" min="1" required></label>
+      <label>Title<input type="text" name="title" maxlength="200" required></label>
+      <label>Publisher
+        <select name="publisher_id" required>
+          <option value="">Select publisher</option>
+          {% for publisher in publishers %}<option value="{{ publisher.PublisherID }}">{{ publisher.Name }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Publication Year<input type="number" name="publication_year" min="1901" max="2155"></label>
+      <label>Selling Price<input type="number" name="price" min="0.01" step="0.01" required></label>
+      <label>Category
+        <select name="category" required>
+          <option value="">Select category</option>
+          {% for category in ['Science', 'Art', 'Religion', 'History', 'Geography'] %}<option value="{{ category }}">{{ category }}</option>{% endfor %}
+        </select>
+      </label>
+      <label>Stock Quantity<input type="number" name="stock" min="0" value="0" required></label>
+      <label>Reorder Threshold<input type="number" name="threshold" min="0" value="0" required></label>
+    </div>
+    <div class="form-actions"><button class="btn" type="submit">Add Book</button></div>
+  </form>
+</section>
+
+<section class="card">
+  <h2>Modify an Existing Book</h2>
+  <p class="muted">Select a book below to load its current information into the edit form.</p>
+  <form method="get" action="{{ url_for('books.manage_books') }}" class="form-grid two">
+    <label>Choose Book
+      <select name="edit_isbn" required>
+        <option value="">Select a book</option>
+        {% for book in books %}<option value="{{ book.ISBN }}">{{ book.TITLE }} ({{ book.ISBN }})</option>{% endfor %}
+      </select>
+    </label>
+    <div class="form-actions"><button class="btn btn-secondary" type="submit">Load Book</button></div>
+  </form>
+  {% if edit_book %}
+  <form method="post" action="{{ url_for('books.manage_books') }}">
+    <input type="hidden" name="action" value="modify">
+    <input type="hidden" name="isbn" value="{{ edit_book.ISBN }}">
+    <div class="form-grid">
+      <label>ISBN<input value="{{ edit_book.ISBN }}" disabled></label>
+      <label>Title<input type="text" name="title" value="{{ edit_book.TITLE }}" maxlength="200" required></label>
+      <label>Publisher<select name="publisher_id" required>{% for publisher in publishers %}<option value="{{ publisher.PublisherID }}" {% if publisher.PublisherID == edit_book.PublisherID %}selected{% endif %}>{{ publisher.Name }}</option>{% endfor %}</select></label>
+      <label>Publication Year<input type="number" name="publication_year" min="1901" max="2155" value="{{ edit_book.Publication_Year or '' }}"></label>
+      <label>Selling Price<input type="number" name="price" min="0.01" step="0.01" value="{{ edit_book.Selling_Price }}" required></label>
+      <label>Category<select name="category" required>{% for category in ['Science', 'Art', 'Religion', 'History', 'Geography'] %}<option value="{{ category }}" {% if category == edit_book.Category %}selected{% endif %}>{{ category }}</option>{% endfor %}</select></label>
+      <label>Stock Quantity<input type="number" name="stock" min="0" value="{{ edit_book.StockQuantity }}" required></label>
+      <label>Reorder Threshold<input type="number" name="threshold" min="0" value="{{ edit_book.Threshold }}" required></label>
+    </div>
+    <div class="form-actions"><button class="btn" type="submit">Save Changes</button></div>
+  </form>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Pending Replenishment Orders</h2>
+  {% if pending_orders %}
+  <div class="table-wrap"><table class="data-table">
+    <thead><tr><th>Order ID</th><th>Book</th><th>ISBN</th><th>Quantity</th><th>Publisher</th><th>Date</th><th>Action</th></tr></thead>
+    <tbody>{% for order in pending_orders %}<tr>
+      <td>{{ order.OrderID }}</td><td>{{ order.TITLE }}</td><td>{{ order.Books_ISBN }}</td><td>{{ order.Quantity }}</td><td>{{ order.PublisherName }}</td>
+      <td>{{ order.Date.strftime('%Y-%m-%d') if order.Date else '—' }}</td>
+      <td><form method="post" action="{{ url_for('books.manage_books') }}"><input type="hidden" name="action" value="confirm"><input type="hidden" name="order_id" value="{{ order.OrderID }}"><button class="btn btn-small" type="submit">Confirm</button></form></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty-state">There are no pending replenishment orders.</div>{% endif %}
+</section>
+
+<section class="card">
+  <h2>Current Books</h2>
+  {% if books %}<div class="table-wrap"><table class="data-table">
+    <thead><tr><th>ISBN</th><th>Title</th><th>Publisher</th><th>Category</th><th>Price</th><th>Stock</th><th>Threshold</th></tr></thead>
+    <tbody>{% for book in books %}<tr><td>{{ book.ISBN }}</td><td>{{ book.TITLE }}</td><td>{{ book.PublisherName }}</td><td>{{ book.Category }}</td><td>{{ '%.2f'|format(book.Selling_Price) }}</td><td>{{ book.StockQuantity }}</td><td>{{ book.Threshold }}</td></tr>{% endfor %}</tbody>
+  </table></div>{% else %}<div class="empty-state">No books found.</div>{% endif %}
+</section>
+{% endblock %}
