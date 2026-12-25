@@ -155,7 +155,7 @@ CREATE TABLE `CREDENTIALS` (
 
 LOCK TABLES `CREDENTIALS` WRITE;
 /*!40000 ALTER TABLE `CREDENTIALS` DISABLE KEYS */;
-INSERT INTO `CREDENTIALS` VALUES (1,1,'admin','dummy_hash_admin'),(2,2,'omar','dummy_hash_omar'),(3,3,'sara','dummy_hash_sara'),(4,4,'youssef','dummy_hash_youssef'),(5,7,'abdelaziz','scrypt:32768:8:1$WbJoQSUHO5Z92gHV$34c9845ecd644a182eb2b36a202aa198f46480215fde2cb42de0d95fe4cd26d55c83344dfe900c67721325d65e6876597dd159478c22514d75581f59a804ccff');
+INSERT INTO `CREDENTIALS` VALUES (1,1,'admin','scrypt:32768:8:1$uA0cu10BulaHyhZD$87ef97f8800734cb2aa9a64da554920350c62e74108ced10de71183ff1dc8df8796959a0cd62de769f548ccbb0986aab5d6e3b870c71fb9287fbbee6cc21838d'),(2,2,'omar','dummy_hash_omar'),(3,3,'sara','dummy_hash_sara'),(4,4,'youssef','dummy_hash_youssef'),(5,7,'abdelaziz','scrypt:32768:8:1$uA0cu10BulaHyhZD$87ef97f8800734cb2aa9a64da554920350c62e74108ced10de71183ff1dc8df8796959a0cd62de769f548ccbb0986aab5d6e3b870c71fb9287fbbee6cc21838d');
 /*!40000 ALTER TABLE `CREDENTIALS` ENABLE KEYS */;
 UNLOCK TABLES;
 
