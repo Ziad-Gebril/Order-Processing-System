@@ -9,6 +9,29 @@ services:
       - "3306:3306"
     volumes:
       - mysql_data:/var/lib/mysql
+    healthcheck:
+        test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot || mysqladmin ping -h 127.0.0.1 -uroot -proot"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.app
+    container_name: AppCont
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: Order_Processing_system
+      DB_USER: root
+      DB_PASSWORD: root
+      FLASK_RUN_HOST: "0.0.0.0"
+    ports:
+      - "5000:5000"
 
 volumes:
   mysql_data:

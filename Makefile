@@ -1,9 +1,15 @@
 pull:
 	docker pull ziadgebril/db_ops:latest
 
+pullApp:
+	docker pull ziadgebril/db_ops:latest 
+	docker pull ziadgebril/app_ops:latest
+
+app:
+	docker compose up -d
 
 up:
-	docker compose up -d
+	docker compose up -d --build db
 
 down:
 	docker compose down
