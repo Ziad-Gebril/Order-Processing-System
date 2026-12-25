@@ -1,8 +1,15 @@
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, session
 import db
 
 reports_bp = Blueprint("reports", __name__, url_prefix="/api/reports")
 
+
+@reports_bp.before_request
+def require_admin():
+    if "user_id" not in session:
+        return jsonify({"error": "Authentication required"}), 401
+    if session.get("role") != "1":
+        return jsonify({"error": "Admin access required"}), 403
 
 # (a) Total Sales in Time Period
 @reports_bp.route("/sales", methods=["GET"])
