@@ -5,6 +5,9 @@ from flask import Flask, flash, redirect, render_template, request, session, url
 from config import Config
 import db
 
+import os
+
+
 
 def create_app(config_object=None):
     app = Flask(__name__)
@@ -72,7 +75,9 @@ def create_app(config_object=None):
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    host = os.getenv("FLASK_RUN_HOST", "0.0.0.0")
+    port = int(os.getenv("PORT", "5000"))
+    app.run(host=host, port=port, debug=True)
 
     
     with db.tx() as cursor:
