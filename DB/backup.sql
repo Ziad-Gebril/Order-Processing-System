@@ -103,7 +103,7 @@ CREATE TABLE `Books` (
 
 LOCK TABLES `Books` WRITE;
 /*!40000 ALTER TABLE `Books` DISABLE KEYS */;
-INSERT INTO `Books` VALUES (1000000001,'Introduction to Physics',1,2022,250.00,'Science',17,5),(1000000002,'The Art of Drawing',2,2021,180.00,'Art',15,4),(1000000003,'1984',3,1949,220.00,'History',20,8),(1000000004,'A Brief History of Time',1,1988,300.00,'Science',9,3),(1000000005,'Palace of Desire',2,1957,150.00,'Art',1,2),(1000000006,'Sapiens',3,2011,350.00,'History',25,5),(1000000007,'World Geography',1,2020,200.00,'Geography',15,4),(1000000008,'Understanding Religion',2,2019,175.00,'Religion',-4,3);
+INSERT INTO `Books` VALUES (1000000001,'Introduction to Physics',1,2022,250.00,'Science',17,5),(1000000002,'The Art of Drawing',2,2021,180.00,'Art',10,4),(1000000003,'1984',3,1949,220.00,'History',19,8),(1000000004,'A Brief History of Time',1,1988,300.00,'Science',9,3),(1000000005,'Palace of Desire',2,1957,150.00,'Art',1,2),(1000000006,'Sapiens',3,2011,350.00,'History',25,5),(1000000007,'World Geography',1,2020,200.00,'Geography',15,4),(1000000008,'Understanding Religion',2,2019,175.00,'Religion',10,3);
 /*!40000 ALTER TABLE `Books` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
@@ -119,6 +119,39 @@ DELIMITER ;;
   IF NEW.StockQuantity < 0 THEN
     SIGNAL SQLSTATE '45000'
       SET MESSAGE_TEXT = 'StockQuantity cannot be negative';
+  END IF;
+END */;;
+DELIMITER ;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;
+/*!50003 SET character_set_results = @saved_cs_results */ ;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;
+/*!50003 SET character_set_client  = latin1 */ ;
+/*!50003 SET character_set_results = latin1 */ ;
+/*!50003 SET collation_connection  = latin1_swedish_ci */ ;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
+DELIMITER ;;
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_books_auto_reorder` AFTER UPDATE ON `Books` FOR EACH ROW BEGIN
+  DECLARE v_user_id INT DEFAULT NULL;
+  DECLARE v_reorder_qty INT DEFAULT 10;
+
+  IF OLD.StockQuantity > OLD.Threshold
+     AND NEW.StockQuantity <= NEW.Threshold
+     AND NEW.StockQuantity < OLD.StockQuantity THEN
+    SET v_user_id = COALESCE(
+      @current_user_id,
+      (SELECT UserID FROM `USER` WHERE Role = _binary '1' ORDER BY UserID LIMIT 1),
+      (SELECT UserID FROM `USER` ORDER BY UserID LIMIT 1)
+    );
+
+    IF v_user_id IS NOT NULL THEN
+      INSERT INTO ORDERS (UserID, Books_ISBN, PublisherID, Quantity, Date, state)
+      VALUES (v_user_id, NEW.ISBN, NEW.PublisherID, v_reorder_qty, NOW(), _binary '0');
+    END IF;
   END IF;
 END */;;
 DELIMITER ;
@@ -176,7 +209,7 @@ CREATE TABLE `CREDENTIALS` (
 
 LOCK TABLES `CREDENTIALS` WRITE;
 /*!40000 ALTER TABLE `CREDENTIALS` DISABLE KEYS */;
-INSERT INTO `CREDENTIALS` VALUES (1,1,'admin','scrypt:32768:8:1$uA0cu10BulaHyhZD$87ef97f8800734cb2aa9a64da554920350c62e74108ced10de71183ff1dc8df8796959a0cd62de769f548ccbb0986aab5d6e3b870c71fb9287fbbee6cc21838d'),(2,2,'omar','dummy_hash_omar'),(3,3,'sara','dummy_hash_sara'),(4,4,'youssef','dummy_hash_youssef'),(6,7,'abdelaziz','scrypt:32768:8:1$mAY1Uys2q8r49JIm$9b74e40d0465790f3088f78d324d421dc6446588cccee8d946c68d9e3fe755107fd6a9b07c6ec2520b15dcccfd0dc9a846580c7facb8f2f2ed70d9f0dbc87f10'),(7,8,'abdelaziz2','scrypt:32768:8:1$432HaiGKJTeGOdR1$fee5d16fbab5f6919e1d3e66e43b588335a5825fc6f7d2ef995d630e3585fdd61dbf31ebe5392c6c74bf8d9ec2c53f9d91730d926104eb358fb5ffff225ae10e'),(8,9,'ziad','scrypt:32768:8:1$Gjbi76A8LGti4vJ8$9b823647bd7c89b0f8cb24bedd25cc0d25417b865ace62b9e1c16583ded5d13710522d2f277c890099c6c2aece0908f28fa72b668e928228dc6f5031d6b9c137');
+INSERT INTO `CREDENTIALS` VALUES (1,1,'admin','scrypt:32768:8:1$qbeRyfnoUs18grjZ$60b7fbc26d6be0d15f2cc775be58b2e2e6704c4bd1531494c27d3b625312a188f6497f059855e6c3b5ae23ce7abf928a0b7f6fb98c278ad15237559604f5075c'),(2,2,'omar','scrypt:32768:8:1$B4UvVCuX1Ep7wFvn$d98d2f2037af850d9ce453258a4db32a9264764b2f462ecd790de92de56c70055efc7e73cb5b261cdbbb457c2d2531cf0262e5276fcd8cbcc4171d102657f708'),(3,3,'sara','scrypt:32768:8:1$WoU57ugeQhpfbq88$6139ef042630ca57325863e76a33471c52c18e008f710aa181e51a88ad9b874b84a1469f3f98f6a4175cb684e71765ab81b83da8183a12c1d6b0241a7bab4561'),(4,4,'youssef','scrypt:32768:8:1$l9KSO5lrcn6RsxDJ$6280984a60044c56a83f4504feb31a8810c8c2c99689ff17c0b21abd47b16e86f941493653addfed8758d9c97e8746bd483f4d4bc05bce9635de6552d11ae539'),(6,7,'abdelaziz','scrypt:32768:8:1$mAY1Uys2q8r49JIm$9b74e40d0465790f3088f78d324d421dc6446588cccee8d946c68d9e3fe755107fd6a9b07c6ec2520b15dcccfd0dc9a846580c7facb8f2f2ed70d9f0dbc87f10'),(7,8,'abdelaziz2','scrypt:32768:8:1$432HaiGKJTeGOdR1$fee5d16fbab5f6919e1d3e66e43b588335a5825fc6f7d2ef995d630e3585fdd61dbf31ebe5392c6c74bf8d9ec2c53f9d91730d926104eb358fb5ffff225ae10e'),(8,9,'ziad','scrypt:32768:8:1$Gjbi76A8LGti4vJ8$9b823647bd7c89b0f8cb24bedd25cc0d25417b865ace62b9e1c16583ded5d13710522d2f277c890099c6c2aece0908f28fa72b668e928228dc6f5031d6b9c137');
 /*!40000 ALTER TABLE `CREDENTIALS` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -259,7 +292,7 @@ CREATE TABLE `ORDERS` (
   CONSTRAINT `FK_Books_TO_ORDERS` FOREIGN KEY (`Books_ISBN`) REFERENCES `Books` (`ISBN`),
   CONSTRAINT `FK_PUBLISHER_TO_ORDERS` FOREIGN KEY (`PublisherID`) REFERENCES `PUBLISHER` (`PublisherID`),
   CONSTRAINT `FK_USER_TO_ORDERS` FOREIGN KEY (`UserID`) REFERENCES `USER` (`UserID`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -274,13 +307,13 @@ UNLOCK TABLES;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
 /*!50003 SET @saved_cs_results     = @@character_set_results */ ;
 /*!50003 SET @saved_col_connection = @@collation_connection */ ;
-/*!50003 SET character_set_client  = utf8mb4 */ ;
-/*!50003 SET character_set_results = utf8mb4 */ ;
-/*!50003 SET collation_connection  = utf8mb4_0900_ai_ci */ ;
+/*!50003 SET character_set_client  = latin1 */ ;
+/*!50003 SET character_set_results = latin1 */ ;
+/*!50003 SET collation_connection  = latin1_swedish_ci */ ;
 /*!50003 SET @saved_sql_mode       = @@sql_mode */ ;
-/*!50003 SET sql_mode              = 'NO_AUTO_VALUE_ON_ZERO' */ ;
+/*!50003 SET sql_mode              = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION' */ ;
 DELIMITER ;;
-/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_orders_after_update_confirm` AFTER UPDATE ON `ORDERS` FOR EACH ROW BEGIN
+/*!50003 CREATE*/ /*!50017 DEFINER=`root`@`localhost`*/ /*!50003 TRIGGER `trg_orders_confirm_restock` AFTER UPDATE ON `ORDERS` FOR EACH ROW BEGIN
   IF OLD.state <> _binary '1' AND NEW.state = _binary '1' THEN
     UPDATE Books
     SET StockQuantity = StockQuantity + NEW.Quantity
@@ -335,7 +368,7 @@ CREATE TABLE `SALES` (
   PRIMARY KEY (`SaleID`),
   KEY `FK_USER_TO_SALES` (`UserID`),
   CONSTRAINT `FK_USER_TO_SALES` FOREIGN KEY (`UserID`) REFERENCES `USER` (`UserID`)
-) ENGINE=InnoDB AUTO_INCREMENT=11 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -344,7 +377,7 @@ CREATE TABLE `SALES` (
 
 LOCK TABLES `SALES` WRITE;
 /*!40000 ALTER TABLE `SALES` DISABLE KEYS */;
-INSERT INTO `SALES` VALUES (1,2,470.00,'2026-10-15 12:30:00'),(2,3,350.00,'2026-11-02 15:45:00'),(3,2,300.00,'2026-11-20 10:15:00'),(4,4,400.00,'2026-12-01 18:00:00'),(5,7,765.00,'2026-12-18 23:13:09'),(6,7,1145.00,'2026-12-18 23:30:42'),(7,7,970.00,'2026-12-18 23:30:53'),(8,7,1325.00,'2026-12-25 23:08:51'),(9,7,660.00,'2026-12-25 23:11:55'),(10,8,550.00,'2026-12-25 23:13:37');
+INSERT INTO `SALES` VALUES (1,2,470.00,'2026-10-15 12:30:00'),(2,3,350.00,'2026-11-02 15:45:00'),(3,2,300.00,'2026-11-20 10:15:00'),(4,4,400.00,'2026-12-01 18:00:00'),(5,7,765.00,'2026-12-18 23:13:09'),(6,7,1145.00,'2026-12-18 23:30:42'),(7,7,970.00,'2026-12-18 23:30:53'),(8,7,1325.00,'2026-12-25 23:08:51'),(9,7,660.00,'2026-12-25 23:11:55'),(10,8,550.00,'2026-12-25 23:13:37'),(11,7,220.00,'2026-12-26 19:49:40'),(12,7,900.00,'2026-12-26 19:49:54');
 /*!40000 ALTER TABLE `SALES` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -373,7 +406,7 @@ CREATE TABLE `SALES_ITEMS` (
 
 LOCK TABLES `SALES_ITEMS` WRITE;
 /*!40000 ALTER TABLE `SALES_ITEMS` DISABLE KEYS */;
-INSERT INTO `SALES_ITEMS` VALUES (1,1000000001,1,250.00),(1,1000000002,1,180.00),(2,1000000006,1,350.00),(3,1000000004,1,300.00),(4,1000000007,2,200.00),(5,1000000003,2,220.00),(5,1000000005,1,150.00),(5,1000000008,1,175.00),(6,1000000003,1,220.00),(6,1000000007,2,200.00),(6,1000000008,3,175.00),(7,1000000001,1,250.00),(7,1000000003,1,220.00),(7,1000000004,1,300.00),(7,1000000007,1,200.00),(8,1000000005,3,150.00),(8,1000000008,5,175.00),(9,1000000003,3,220.00),(10,1000000001,1,250.00),(10,1000000004,1,300.00);
+INSERT INTO `SALES_ITEMS` VALUES (1,1000000001,1,250.00),(1,1000000002,1,180.00),(2,1000000006,1,350.00),(3,1000000004,1,300.00),(4,1000000007,2,200.00),(5,1000000003,2,220.00),(5,1000000005,1,150.00),(5,1000000008,1,175.00),(6,1000000003,1,220.00),(6,1000000007,2,200.00),(6,1000000008,3,175.00),(7,1000000001,1,250.00),(7,1000000003,1,220.00),(7,1000000004,1,300.00),(7,1000000007,1,200.00),(8,1000000005,3,150.00),(8,1000000008,5,175.00),(9,1000000003,3,220.00),(10,1000000001,1,250.00),(10,1000000004,1,300.00),(11,1000000003,1,220.00),(12,1000000002,5,180.00);
 /*!40000 ALTER TABLE `SALES_ITEMS` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -420,4 +453,4 @@ UNLOCK TABLES;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-12-26 13:04:01
+-- Dump completed on 2026-12-26 19:57:49
