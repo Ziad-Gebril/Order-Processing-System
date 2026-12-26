@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Reports - Order Processing System{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-heading">
+        <h1>Admin Reports</h1>
+        <p>Sales analytics, top customers, best-selling books, replenishment counts, and pending orders.</p>
+    </div>
+
+    <!-- 1. Total Sales in Period -->
+    <section class="card">
+        <h2>1. Total Sales in Period</h2>
+        <div class="form-grid two">
+            <label>
+                Start Date
+                <input type="text" id="startDate" value="2026-10-01 00:00:00" placeholder="YYYY-MM-DD HH:MM:SS">
+            </label>
+            <label>
+                End Date
+                <input type="text" id="endDate" value="2026-12-31 23:59:59" placeholder="YYYY-MM-DD HH:MM:SS">
+            </label>
+        </div>
+        <div class="form-actions">
+            <button type="button" class="btn" onclick="loadSales()">Get Sales Report</button>
+        </div>
+        <div id="salesResult" style="margin-top: 1rem;"></div>
+    </section>
+
+    <!-- 2. Top 5 Customers -->
+    <section class="card">
+        <div class="order-header">
+            <div>
+                <h2>2. Top 5 Customers</h2>
+                <p class="muted small" style="margin: 0.2rem 0 0;">Ranked by total purchase amount</p>
+            </div>
+            <button type="button" class="btn" onclick="loadTopCustomers()">Load Top Customers</button>
+        </div>
+        <div id="customersResult"></div>
+    </section>
+
+    <!-- 3. Top 3 Books by Category -->
+    <section class="card">
+        <h2>3. Top 3 Books by Category</h2>
+        <div class="form-grid two">
+            <label>
+                Category
+                <input type="text" id="categoryInput" value="Science" placeholder="e.g. Science, History, Art">
+            </label>
+        </div>
+        <div class="form-actions">
+            <button type="button" class="btn" onclick="loadTopBooks()">Get Top Books</button>
+        </div>
+        <div id="booksResult" style="margin-top: 1rem;"></div>
+    </section>
+
+    <!-- 4. Replenishment Count for Book -->
+    <section class="card">
+        <h2>4. Replenishment Count for Book</h2>
+        <div class="form-grid two">
+            <label>
+                Book ISBN
+                <input type="text" id="isbnInput" value="1000000001" placeholder="Enter ISBN">
+            </label>
+        </div>
+        <div class="form-actions">
+            <button type="button" class="btn" onclick="loadReplenishment()">Check Count</button>
+        </div>
+        <div id="replenishmentResult" style="margin-top: 1rem;"></div>
+    </section>
+
+    <!-- 5. Pending Orders -->
+    <section class="card">
+        <div class="order-header">
+            <div>
+                <h2>5. Pending Orders</h2>
+                <p class="muted small" style="margin: 0.2rem 0 0;">Replenishment orders awaiting confirmation</p>
+            </div>
+            <button type="button" class="btn" onclick="loadPendingOrders()">Load Pending Orders</button>
+        </div>
+        <div id="pendingResult"></div>
+    </section>
+</div>
+
+<script>
+    function buildTable(data) {
+        if (!data || data.length === 0) {
+            return `<div class="empty-state">No records found.</div>`;
+        }
+        const headers = Object.keys(data[0]);
+        let html = `<div class="table-wrap"><table class="data-table"><thead><tr>`;
+        html += headers.map(h => `<th>${h.replaceAll("_", " ")}</th>`).join("");
+        html += `</tr></thead><tbody>`;
+        for (const row of data) {
+            html += "<tr>" + headers.map(h => `<td>${row[h] ?? ""}</td>`).join("") + "</tr>";
+        }
+        html += `</tbody></table></div>`;
+        return html;
+    }
+
+    async function loadSales() {
+        const box = document.getElementById("salesResult");
+        const start = encodeURIComponent(document.getElementById("startDate").value.trim());
+        const end = encodeURIComponent(document.getElementById("endDate").value.trim());
+        try {
+            const res = await fetch(`/api/reports/sales?start_date=${start}&end_date=${end}`);
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Failed to load sales report");
+            box.innerHTML = `
+                <div class="flash flash-info">
+                    <strong>Total Books Sold:</strong> ${data.total_books_sold ?? 0}
+                    &nbsp;|&nbsp;
+                    <strong>Total Sales Price:</strong> ${data.total_sales_price ?? "0.00"}
+                </div>`;
+        } catch (err) {
+            box.innerHTML = `<div class="flash flash-error">${err.message}</div>`;
+        }
+    }
+
+    async function loadTopCustomers() {
+        const box = document.getElementById("customersResult");
+        try {
+            const res = await fetch(`/api/reports/top-customers`);
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Failed to load top customers");
+            box.innerHTML = buildTable(data);
+        } catch (err) {
+            box.innerHTML = `<div class="flash flash-error">${err.message}</div>`;
+        }
+    }
+
+    async function loadTopBooks() {
+        const box = document.getElementById("booksResult");
+        const cat = encodeURIComponent(document.getElementById("categoryInput").value.trim());
+        try {
+            const res = await fetch(`/api/reports/top-books?category=${cat}`);
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Failed to load top books");
+            box.innerHTML = buildTable(data);
+        } catch (err) {
+            box.innerHTML = `<div class="flash flash-error">${err.message}</div>`;
+        }
+    }
+
+    async function loadReplenishment() {
+        const box = document.getElementById("replenishmentResult");
+        const isbn = encodeURIComponent(document.getElementById("isbnInput").value.trim());
+        try {
+            const res = await fetch(`/api/reports/replenishment-count?isbn=${isbn}`);
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Book not found");
+            if (!data || !data.ISBN) {
+                box.innerHTML = `<div class="empty-state">No replenishment record found for this ISBN.</div>`;
+                return;
+            }
+            box.innerHTML = `
+                <div class="flash flash-success">
+                    <strong>ISBN:</strong> ${data.ISBN}
+                    &nbsp;|&nbsp;
+                    <strong>Title:</strong> ${data.TITLE}
+                    &nbsp;|&nbsp;
+                    <strong>Times Ordered:</strong> ${data.times_ordered}
+                </div>`;
+        } catch (err) {
+            box.innerHTML = `<div class="flash flash-error">${err.message}</div>`;
+        }
+    }
+
+    async function loadPendingOrders() {
+        const box = document.getElementById("pendingResult");
+        try {
+            const res = await fetch(`/api/reports/pending-orders`);
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Failed to load pending orders");
+            box.innerHTML = buildTable(data);
+        } catch (err) {
+            box.innerHTML = `<div class="flash flash-error">${err.message}</div>`;
+        }
+    }
+</script>
+{% endblock %}

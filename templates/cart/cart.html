@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Shopping Cart{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <h1>Your Shopping Cart</h1>
+  <p>Review the items, their individual prices and the total price before checkout.</p>
+</section>
+
+{% if items %}
+<div class="table-wrap card">
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>ISBN</th>
+        <th>Book Title</th>
+        <th>Unit Price</th>
+        <th>Quantity</th>
+        <th>Line Total</th>
+        <th>Stock</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td>{{ item.ISBN }}</td>
+        <td><strong>{{ item.TITLE }}</strong><br><span class="muted small">{{ item.Category }}</span></td>
+        <td>{{ "%.2f"|format(item.Price) }}</td>
+        <td>
+          <form class="qty-form" method="post" action="{{ url_for('cart.update_cart_item') }}">
+            <input type="hidden" name="isbn" value="{{ item.ISBN }}">
+            <input class="qty-input" type="number" name="quantity" value="{{ item.Quantity }}" min="1" max="{{ item.StockQuantity }}" aria-label="Quantity for {{ item.TITLE }}">
+            <button class="btn btn-small btn-secondary" type="submit">Update</button>
+          </form>
+        </td>
+        <td><strong>{{ "%.2f"|format(item.LineTotal) }}</strong></td>
+        <td>{{ item.StockQuantity }}</td>
+        <td>
+          <form method="post" action="{{ url_for('cart.remove_from_cart') }}">
+            <input type="hidden" name="isbn" value="{{ item.ISBN }}">
+            <button class="btn btn-small btn-danger" type="submit">Remove</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="4" class="total-label">Total Cart Price</td>
+        <td colspan="3" class="total-value">{{ "%.2f"|format(total) }}</td>
+      </tr>
+    </tfoot>
+  </table>
+</div>
+<div class="form-actions">
+  <a class="btn" href="{{ url_for('checkout.checkout') }}">Proceed to Checkout</a>
+  <a class="btn btn-secondary" href="{{ url_for('catalog.search') }}">Continue Shopping</a>
+</div>
+{% else %}
+<div class="empty-state">
+  <p>Your cart is empty.</p>
+  <p><a class="btn" href="{{ url_for('catalog.search') }}">Browse Books</a></p>
+</div>
+{% endif %}
+{% endblock %}

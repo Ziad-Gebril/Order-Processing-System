@@ -192,8 +192,7 @@
         "columnIds": [
           "03hdb1io8k2bs5y86f94oai14",
           "03hdb1qfeaz4qysj68iphveeq",
-          "03hdb1hcrtov7ol37wmf4gxnb",
-          "03hdb1hu5nnbmc1m8cpykuyl7"
+          "03hdb1hcrtov7ol37wmf4gxnb"
         ],
         "groupId": "03hdav367i00rlalzuhfsy6kx",
         "ui": {
@@ -472,7 +471,7 @@
         "id": "03hdb2be2cbmgmsdxxp366ngn",
         "tableId": "03hdb0sps1675vmlllog0sgiu",
         "name": "Last4Dig",
-        "dataType": "INT",
+        "dataType": "VARCHAR",
         "options": 8
       },
       "03hdb0z0vs096n7tbbi40hwbb": {
@@ -510,13 +509,6 @@
         "name": "Quantity",
         "dataType": "INT",
         "default": "0",
-        "options": 8
-      },
-      "03hdb1hu5nnbmc1m8cpykuyl7": {
-        "id": "03hdb1hu5nnbmc1m8cpykuyl7",
-        "tableId": "03hdb1fypogkbbdsfcfrxa6mi",
-        "name": "Price",
-        "dataType": "DECIMAL",
         "options": 8
       },
       "03hdb1io8k2bs5y86f94oai14": {

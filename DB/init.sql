@@ -21,15 +21,14 @@ CREATE TABLE IF NOT EXISTS AUTHOR
   PRIMARY KEY (AuthorID)
 );
 
-CREATE TABLE IF NOT EXISTS CART
-(
-  CARTID INT NOT NULL,
+CREATE TABLE IF NOT EXISTS CART (
+  CARTID INT NOT NULL AUTO_INCREMENT,
   PRIMARY KEY (CARTID)
-);
+) ENGINE=InnoDB AUTO_INCREMENT = 1;
 
 CREATE TABLE IF NOT EXISTS USER
 (
-  UserID  INT          NOT NULL,
+  UserID  INT          NOT NULL AUTO_INCREMENT,
   FName   VARCHAR(50)  NOT NULL,
   MName   VARCHAR(50)  NULL,
   LName   VARCHAR(50)  NOT NULL,
@@ -85,7 +84,6 @@ CREATE TABLE IF NOT EXISTS CartItems
   CARTID   INT           NOT NULL,
   ISBN     INT           NOT NULL,
   Quantity INT           NOT NULL DEFAULT 0,
-  Price    DECIMAL(10,2) NOT NULL,
   PRIMARY KEY (CARTID, ISBN),
   CONSTRAINT FK_CART_TO_CartItems
     FOREIGN KEY (CARTID)
@@ -97,9 +95,9 @@ CREATE TABLE IF NOT EXISTS CartItems
 
 CREATE TABLE IF NOT EXISTS CREDENTIALS
 (
-  CID            INT          NOT NULL,
+  CID            INT          NOT NULL AUTO_INCREMENT,
   UserID         INT          NOT NULL,
-  UserName       VARCHAR(100) NOT NULL,
+  UserName       VARCHAR(100) NOT NULL UNIQUE,
   HashedPassword VARCHAR(255) NOT NULL COMMENT 'HASHED',
   PRIMARY KEY (CID),
   CONSTRAINT FK_USER_TO_CREDENTIALS
@@ -113,7 +111,7 @@ CREATE TABLE IF NOT EXISTS `CREDIT CARDS`
   UserID         INT          NOT NULL,
   ExpiryDate     VARCHAR(5)   NOT NULL COMMENT 'formatted as MM/YY',
   CardHolderName VARCHAR(150) NOT NULL,
-  Last4Dig       INT          NOT NULL,
+  Last4Dig       VARCHAR(4)   NOT NULL,
   PRIMARY KEY (HashedCNUM),
   CONSTRAINT `FK_USER_TO_CREDIT CARDS`
     FOREIGN KEY (UserID)
@@ -122,7 +120,7 @@ CREATE TABLE IF NOT EXISTS `CREDIT CARDS`
 
 CREATE TABLE IF NOT EXISTS ORDERS
 (
-  OrderID     INT      NOT NULL,
+  OrderID     INT      NOT NULL AUTO_INCREMENT,
   UserID      INT      NOT NULL,
   Books_ISBN  INT      NOT NULL,
   PublisherID INT      NOT NULL,
@@ -143,7 +141,7 @@ CREATE TABLE IF NOT EXISTS ORDERS
 
 CREATE TABLE IF NOT EXISTS SALES
 (
-  SaleID     INT           NOT NULL,
+  SaleID     INT           NOT NULL AUTO_INCREMENT,
   UserID     INT           NOT NULL,
   TotalPrice DECIMAL(10,2) NOT NULL,
   Date       DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -167,5 +165,42 @@ CREATE TABLE IF NOT EXISTS SALES_ITEMS
     FOREIGN KEY (ISBN)
     REFERENCES Books (ISBN)
 );
+
+
+
+-- Triggers
+
+-- removing any old trigger definitions before creating the current
+DROP TRIGGER IF EXISTS trg_orders_after_update_confirm;
+DROP TRIGGER IF EXISTS trg_sales_items_after_insert;
+DROP TRIGGER IF EXISTS trg_sales_items_before_insert;
+DROP TRIGGER IF EXISTS trg_books_stock_nonnegative;
+DROP TRIGGER IF EXISTS trg_orders_confirm_restock;
+
+-- book's stock >= 0
+DELIMITER //
+CREATE TRIGGER trg_books_stock_nonnegative
+BEFORE UPDATE ON Books
+FOR EACH ROW
+BEGIN
+  IF NEW.StockQuantity < 0 THEN
+    SIGNAL SQLSTATE '45000'
+      SET MESSAGE_TEXT = 'StockQuantity cannot be negative';
+  END IF;
+END //
+DELIMITER ;
+
+DELIMITER //
+CREATE TRIGGER trg_orders_after_update_confirm
+AFTER UPDATE ON ORDERS
+FOR EACH ROW
+BEGIN
+  IF OLD.state <> _binary '1' AND NEW.state = _binary '1' THEN
+    UPDATE Books
+    SET StockQuantity = StockQuantity + NEW.Quantity
+    WHERE ISBN = NEW.Books_ISBN;
+  END IF;
+END //
+DELIMITER ;
 
 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS;
