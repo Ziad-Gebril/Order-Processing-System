@@ -150,6 +150,16 @@ def login():
 @auth_bp.route("/logout", methods=["GET", "POST"])
 @login_required
 def logout():
+    cart_id = session.get("cart_id")
+    if cart_id is not None:
+        try:
+            with db.tx() as cursor:
+                cursor.execute(
+                    "DELETE FROM CartItems WHERE CARTID = %s",
+                    (int(cart_id),),
+                )
+        except pymysql.MySQLError:
+            flash("Could not clear your cart items while logging out.", "error")
     session.clear()
     flash("You have been logged out.", "success")
     return redirect(url_for("auth.login"))

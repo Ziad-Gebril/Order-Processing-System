@@ -172,10 +172,11 @@ CREATE TABLE IF NOT EXISTS SALES_ITEMS
 
 -- removing any old trigger definitions before creating the current
 DROP TRIGGER IF EXISTS trg_orders_after_update_confirm;
+DROP TRIGGER IF EXISTS trg_orders_confirm_restock;
+DROP TRIGGER IF EXISTS trg_books_auto_reorder;
 DROP TRIGGER IF EXISTS trg_sales_items_after_insert;
 DROP TRIGGER IF EXISTS trg_sales_items_before_insert;
 DROP TRIGGER IF EXISTS trg_books_stock_nonnegative;
-DROP TRIGGER IF EXISTS trg_orders_confirm_restock;
 
 -- book's stock >= 0
 DELIMITER //
@@ -190,8 +191,36 @@ BEGIN
 END //
 DELIMITER ;
 
+-- automatically place a fixed-quantity replenishment order when stock
+-- drops from above its threshold to at or below the threshold
 DELIMITER //
-CREATE TRIGGER trg_orders_after_update_confirm
+CREATE TRIGGER trg_books_auto_reorder
+AFTER UPDATE ON Books
+FOR EACH ROW
+BEGIN
+  DECLARE v_user_id INT DEFAULT NULL;
+  DECLARE v_reorder_qty INT DEFAULT 10;
+
+  IF OLD.StockQuantity > OLD.Threshold
+     AND NEW.StockQuantity <= NEW.Threshold
+     AND NEW.StockQuantity < OLD.StockQuantity THEN
+    SET v_user_id = COALESCE(
+      @current_user_id,
+      (SELECT UserID FROM `USER` WHERE Role = _binary '1' ORDER BY UserID LIMIT 1),
+      (SELECT UserID FROM `USER` ORDER BY UserID LIMIT 1)
+    );
+
+    IF v_user_id IS NOT NULL THEN
+      INSERT INTO ORDERS (UserID, Books_ISBN, PublisherID, Quantity, Date, state)
+      VALUES (v_user_id, NEW.ISBN, NEW.PublisherID, v_reorder_qty, NOW(), _binary '0');
+    END IF;
+  END IF;
+END //
+DELIMITER ;
+
+-- confirming an order adds its quantity to the book's stock exactly once
+DELIMITER //
+CREATE TRIGGER trg_orders_confirm_restock
 AFTER UPDATE ON ORDERS
 FOR EACH ROW
 BEGIN
